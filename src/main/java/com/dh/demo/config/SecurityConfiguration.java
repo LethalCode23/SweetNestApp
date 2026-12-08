@@ -56,6 +56,8 @@ public class SecurityConfiguration {
                                 .requestMatchers(HttpMethod.GET, "/api/hotel/*/unavailable-dates").permitAll()
                                 // HU #28: listado de resenas publico ("/*" no cubre /mine, que exige sesion)
                                 .requestMatchers(HttpMethod.GET, "/api/reviews/hotel/*").permitAll()
+                                // HU WhatsApp: numero de soporte publico (no exige sesion)
+                                .requestMatchers(HttpMethod.GET, "/api/contact").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/api/category/all").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/api/hotel-types/**").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/api/hotel-unit/hotel/**").permitAll()

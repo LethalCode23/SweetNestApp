@@ -509,3 +509,31 @@ Plan: `docs/planes/completados/favoritos.md`.
 - **DT-036 (`config/JwtAuthenticationFilter.java`):** si el header `Authorization: Bearer ...` trae un token vencido, malformado o de un usuario inexistente, ahora captura `JwtException | IllegalArgumentException | UsernameNotFoundException`, limpia el `SecurityContext` y deja continuar la cadena de filtros. Así los endpoints públicos (`permitAll`) responden **200** y los protegidos siguen respondiendo **401 (`1022`)** desde el `AuthenticationEntryPoint`.
 - **Ubicación completa en el detalle (`dto/HotelLocationDto.java`, `dto/HotelResponseDto.java`, `mapper/HotelMapper.java`):** `GET /api/hotel/findDetailById/{id}` expone `location { address, city, department, country }` conservando `address` y `city` por compatibilidad.
 - Nuevo `Phase5PublicAndLocationTests` (3 tests, **3/3 OK**; total acumulado **216/216**).
+---
+
+## 2026-12-08 — HU Reservas (realizar reserva): datos opcionales y `GET /api/reservations/{id}`
+
+- **Datos opcionales del formulario** (`entity/Reservation`, `dto/request/CreateReservationRequest`, `dto/response/ReservationResponse`, `mapper/ReservationMapper`, `ReservationService.create`):
+  - Columnas nuevas nullable: `resArrivalTime` (`LocalTime`) y `resComments` (500).
+  - Request: `arrivalTime` (`"HH:mm"`) y `comments` (`@Size(max=500)` → `400/1001`). El comentario se guarda con `trim()`; vacío → `null`.
+  - Salen en todas las respuestas de reservas.
+- **`GET /api/reservations/{id}`** (`ReservationService.findById`): lo ve el dueño, el anfitrión del hotel o un admin; otro → `403/1018`; no existe → `404/1010`. Lo usa la página de confirmación del front.
+- `ReservationController` migrado a `messageService` (claves `reservation.*` en los tres `messages*.properties`).
+- `DataInitializer`: la reserva PENDING de Guadalajara trae hora de llegada y comentario. `createReservation` ahora devuelve la entidad.
+- Nuevo `ReservasOptionalDataTests` (**8/8 OK**). `API.md` actualizado.
+- ⚠️ **Fallos que ya estaban:** 6 tests fallan desde el commit `830c611`, también sin estos cambios (se comprobó en un worktree limpio de HEAD). El seed cambió el correo del admin (`admin@sweetnest.com` → otro). Los tests que usan `admin@sweetnest.com` ahora reciben 401/403 y `SecurityAuthorizationTests.user()` no lo encuentra: `AuthRegisterTests.elTokenDelAdminTieneAccesoDeAdmin`, `HotelUnitsAndConfirmationTests.hotelQueRequiereConfirmacion…`, `ReservasPhase1AcceptanceTests` (3) y `SecurityAuthorizationTests.usuarioComunNoPuedeBorrarUsuarios`. Total: **218/224**.
+---
+
+## 2026-12-08 — HU historial de reservas: bitácora `reservation_history`
+
+- **Tabla nueva** `reservation_history` (prefijo `rhi`, entidad `ReservationHistory`):
+  - Columnas: un evento por fila (`ReservationEvent`: `CREATED` / `CONFIRMED` / `CANCELLED` / `COMPLETED`), el estado resultante, el actor (`rhiActorSec` + nombre + `ReservationActorRole`: `GUEST` / `HOST` / `ADMIN` / `SYSTEM`) y la fecha y hora (`rhiAt`).
+  - Guarda una **copia** de hotel, unidad, fechas, huéspedes y total.
+  - Índices en `rhiResSec` y `rhiAt`; el de `rhiAt` queda pensando en una purga futura.
+  - Retención: **sin definir**, no se purga nada.
+- `ReservationHistoryService.record(...)` se llama desde `ReservationService` en `create`, `confirm` y `cancel`, dentro de la misma transacción.
+- **`GET /api/reservations/{id}/history`** (`ReservationService.findHistory`): el acceso es el mismo que en `findById`, extraído a `checkCanView` (dueño, anfitrión o admin; otro → `403/1018`; no existe → `404/1010`). Clave `reservation.history.found`.
+- `DataInitializer`: cada reserva del seed registra `CREATED` (actor sistema) y, si queda cancelada o finalizada, también ese evento.
+- `ReservationHistoryRepository.deleteByReservationResSecIn`: lo usa `ReservasConcurrencyTests` en su limpieza. Antes borraba reservas y ahora la FK del historial lo impedía.
+- Nuevo `ReservationHistoryTests` (**6/6 OK**). Total **224/230**: los 6 que fallan son los mismos de la entrada anterior (correo del admin en el seed).
+- ⚠️ Nota: los `messages*.properties` están en **ISO-8859-1**. Si se agregan claves con un editor o script en UTF-8, se rompen las tildes existentes. Usar `\uXXXX` y no reescribir el archivo entero.

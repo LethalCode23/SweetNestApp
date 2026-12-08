@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 /**
  * Reserva de una unidad para un rango de fechas.
@@ -58,6 +59,14 @@ public class Reservation {
 
     @Column(name = "resCreatedAt")
     private LocalDateTime resCreatedAt;
+
+    /** Opcional: hora estimada de llegada que indica el huesped. */
+    @Column(name = "resArrivalTime")
+    private LocalTime resArrivalTime;
+
+    /** Opcional: comentarios del huesped para el anfitrion. */
+    @Column(name = "resComments", length = 500)
+    private String resComments;
 
     @PrePersist
     void onCreate() {

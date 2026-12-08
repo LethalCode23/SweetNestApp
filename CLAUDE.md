@@ -29,7 +29,7 @@ escribiendo en `target/` (lo mismo pasa con `sed -i`). Detalle en `docs/BITACORA
 H2 en memoria `SweetNestDB`, `ddl-auto=create-drop` → **no hay migraciones**.
 Todo el esquema sale de las entidades y los datos de `config/DataInitializer.java`
 (ejecuta en cada arranque; si se rompe el orden de creación, rompe la app).
-Orden obligatorio: tipos → hoteles → unidades → reservas → favoritos → reseñas (+ recalcular promedio).
+Orden obligatorio: tipos → hoteles → unidades → reservas (+ su historial) → favoritos → reseñas (+ recalcular promedio).
 
 ## Arquitectura y convenciones (seguir el estilo existente, no inventar otro)
 
@@ -43,7 +43,7 @@ Orden obligatorio: tipos → hoteles → unidades → reservas → favoritos →
   PK con `@GeneratedValue(IDENTITY)`. Banderas como char `'S'`/`'N'` en BD y `String` en DTO
   (`@Pattern` no valida `Character`).
 - **Tablas:** `hotel` (singular), `users`, `profile`, `city`, `Category`, `hotel_types`,
-  `hotel_units`, `reservations`, `favorites` (prefijo `fav`).
+  `hotel_units`, `reservations`, `reservation_history` (prefijo `rhi`), `favorites` (prefijo `fav`).
 - **Controllers:** `@RequestMapping("api/<recurso>")` **sin barra inicial**, rutas en
   singular (`api/hotel`, `api/category`). Devuelven `ResponseEntity`.
 - **Respuestas:** `dto/response/ApiResponse` con `ApiResponse.success(...)` /
@@ -57,7 +57,7 @@ Orden obligatorio: tipos → hoteles → unidades → reservas → favoritos →
   Claves: `<recurso>.found.all | found | no.found | created | updated | deleted`, o el verbo propio del caso
   (`favorite.added`). Acentos como `\uXXXX` (ver nota de codificación en `docs/BITACORA.md`, 2026-11-03).
   Referencia: `FavoriteController`, `FeatureController`. Pendientes de migrar cuando se toquen:
-  `ReservationController`, `HotelTypeController`, `HotelUnitController`.
+  `HotelTypeController`, `HotelUnitController` (`ReservationController` ya migrado, 2026-12-08).
 - **Errores:** excepciones propias en `exception/` + handler en `GlobalExceptionHandler`
   (estilo: `HotelNotFoundException`). Agregar código en `ApiResponseCode`.
 - **Seguridad:** todo authenticated por defecto (`anyRequest().authenticated()`);
@@ -78,6 +78,9 @@ Orden obligatorio: tipos → hoteles → unidades → reservas → favoritos →
    la última unidad activa (409).
 3. El día de salida queda libre: cruce = `existe.checkIn < nueva.checkOut && existe.checkOut > nueva.checkIn`.
 4. `PENDING` y `CONFIRMED` ocupan unidad; `CANCELLED` y `COMPLETED`, no.
+   Las reservas **nunca se borran**. Todo cambio de estado deja un evento en `reservation_history` con
+   `IReservationHistoryService.record(...)`, dentro de la misma transacción. Cada evento guarda una copia de los datos y el actor
+   (`GUEST`/`HOST`/`ADMIN`/`SYSTEM`). Retención: sin definir (sin purga).
 5. `hotConfirmReq='N'` → la reserva nace `CONFIRMED`; `'S'` → nace `PENDING` y la confirma
    el admin **o el anfitrión del hotel**. Al crear, `hotConfirmReq` null → `'N'` (Sprint III Fase 4).
 6. Reserva siempre nace con precio congelado (`resPrice`) y `resTotal` calculado en backend.

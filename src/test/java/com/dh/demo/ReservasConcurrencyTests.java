@@ -7,6 +7,7 @@ import com.dh.demo.entity.enums.ReservationStatus;
 import com.dh.demo.exception.UnitUnavailableException;
 import com.dh.demo.repository.HotelRepository;
 import com.dh.demo.repository.HotelUnitRepository;
+import com.dh.demo.repository.ReservationHistoryRepository;
 import com.dh.demo.repository.ReservationRepository;
 import com.dh.demo.service.IReservationService;
 import org.junit.jupiter.api.AfterEach;
@@ -43,11 +44,14 @@ class ReservasConcurrencyTests {
     @Autowired private HotelRepository hotelRepository;
     @Autowired private HotelUnitRepository hotelUnitRepository;
     @Autowired private ReservationRepository reservationRepository;
+    @Autowired private ReservationHistoryRepository reservationHistoryRepository;
 
     private final List<Integer> created = new ArrayList<>();
 
     @AfterEach
     void cleanUp() {
+        // Primero la bitacora (FK a reservations), despues las reservas
+        reservationHistoryRepository.deleteByReservationResSecIn(created);
         reservationRepository.deleteAllById(created);
     }
 

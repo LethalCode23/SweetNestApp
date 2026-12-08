@@ -28,6 +28,8 @@ public class ReservationMapper {
                 .totalPrice(entity.getResTotal())
                 .status(entity.getResStatus())
                 .createdAt(entity.getResCreatedAt())
+                .arrivalTime(entity.getResArrivalTime())
+                .comments(entity.getResComments())
                 .build();
     }
 }

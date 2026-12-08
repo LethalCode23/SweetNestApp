@@ -2,11 +2,13 @@ package com.dh.demo.service;
 
 import com.dh.demo.dto.request.CreateReservationRequest;
 import com.dh.demo.dto.response.HotelUnavailableDatesResponse;
+import com.dh.demo.dto.response.ReservationHistoryResponse;
 import com.dh.demo.dto.response.ReservationResponse;
 import com.dh.demo.entity.enums.ReservationStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.time.LocalDate;
+import java.util.List;
 
 public interface IReservationService {
 
@@ -28,6 +30,12 @@ public interface IReservationService {
      * es anfitrion (hotUserSec). Si no es anfitrion de nada, pagina vacia.
      */
     Page<ReservationResponse> findIncoming(String userEmail, ReservationStatus status, Pageable pageable);
+
+    /** Una reserva: dueño, anfitrion del hotel o administrador (otro: 403/1018; no existe: 404/1010). */
+    ReservationResponse findById(Integer id, String userEmail);
+
+    /** Bitacora de eventos de una reserva (mismo acceso que findById). */
+    List<ReservationHistoryResponse> findHistory(Integer id, String userEmail);
 
     /** PENDING -> CONFIRMED: administrador o anfitrion del hotel (409/1019 si el hotel no tiene anfitrion). */
     ReservationResponse confirm(Integer id, String userEmail);

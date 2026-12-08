@@ -2,7 +2,10 @@ package com.dh.demo.service.impl;
 
 import com.dh.demo.dto.request.CreateReservationRequest;
 import com.dh.demo.dto.response.HotelUnavailableDatesResponse;
+import com.dh.demo.dto.response.ReservationHistoryResponse;
 import com.dh.demo.dto.response.ReservationResponse;
+import com.dh.demo.entity.enums.ReservationEvent;
+import com.dh.demo.service.IReservationHistoryService;
 import com.dh.demo.entity.Hotel;
 import com.dh.demo.entity.HotelUnit;
 import com.dh.demo.entity.Reservation;
@@ -54,6 +57,7 @@ public class ReservationService implements IReservationService {
     private final HotelRepository hotelRepository;
     private final IUserRepository userRepository;
     private final ReservationMapper mapper;
+    private final IReservationHistoryService historyService;
 
     @Override
     @Transactional
@@ -114,13 +118,20 @@ public class ReservationService implements IReservationService {
         reservation.setResPrice(pricePerNight);
         reservation.setResTotal(nights * pricePerNight);
 
+        // ── Datos opcionales del formulario (comentario vacio -> null) ──
+        reservation.setResArrivalTime(request.getArrivalTime());
+        String comments = request.getComments() == null ? null : request.getComments().trim();
+        reservation.setResComments(comments == null || comments.isEmpty() ? null : comments);
+
         // ── Politica del hotel: 'N' inmediata, 'S' requiere confirmacion del admin ──
         boolean requiresConfirmation = hotel.getHotConfirmReq() != null && hotel.getHotConfirmReq() == 'S';
         reservation.setResStatus(requiresConfirmation
                 ? ReservationStatus.PENDING
                 : ReservationStatus.CONFIRMED);
 
-        return mapper.toDto(reservationRepository.save(reservation));
+        Reservation saved = reservationRepository.save(reservation);
+        historyService.record(saved, ReservationEvent.CREATED, user);
+        return mapper.toDto(saved);
     }
 
     @Override
@@ -166,6 +177,23 @@ public class ReservationService implements IReservationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public ReservationResponse findById(Integer id, String userEmail) {
+
+        Reservation reservation = getEntity(id);
+        checkCanView(reservation, findUser(userEmail));
+        return mapper.toDto(reservation);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationHistoryResponse> findHistory(Integer id, String userEmail) {
+        Reservation reservation = getEntity(id);
+        checkCanView(reservation, findUser(userEmail));
+        return historyService.findByReservation(id);
+    }
+
+    @Override
     @Transactional
     public ReservationResponse confirm(Integer id, String userEmail) {
 
@@ -196,7 +224,9 @@ public class ReservationService implements IReservationService {
 
         reservation.setResStatus(ReservationStatus.CONFIRMED);
 
-        return mapper.toDto(reservationRepository.save(reservation));
+        Reservation saved = reservationRepository.save(reservation);
+        historyService.record(saved, ReservationEvent.CONFIRMED, user);
+        return mapper.toDto(saved);
     }
 
     @Override
@@ -221,7 +251,9 @@ public class ReservationService implements IReservationService {
 
         reservation.setResStatus(ReservationStatus.CANCELLED);
 
-        return mapper.toDto(reservationRepository.save(reservation));
+        Reservation saved = reservationRepository.save(reservation);
+        historyService.record(saved, ReservationEvent.CANCELLED, user);
+        return mapper.toDto(saved);
     }
 
     @Override
@@ -287,6 +319,17 @@ public class ReservationService implements IReservationService {
     private User findUser(String userEmail) {
         return userRepository.findByUserEmail(userEmail)
                 .orElseThrow(() -> new ForbiddenOperationException("No se pudo identificar al usuario"));
+    }
+
+    /** Ver una reserva o su historial: dueño, anfitrion del hotel o administrador. Otro: 403 / 1018. */
+    private void checkCanView(Reservation reservation, User user) {
+        boolean isOwner = reservation.getUser().getUserSec().equals(user.getUserSec());
+        User host = reservation.getUnit().getHotel().getHost();
+        boolean isHost = host != null && host.getUserSec().equals(user.getUserSec());
+
+        if (!isOwner && !isHost && !isAdmin(user)) {
+            throw new ForbiddenOperationException("No tienes permiso para ver esta reserva");
+        }
     }
 
     private boolean isAdmin(User user) {

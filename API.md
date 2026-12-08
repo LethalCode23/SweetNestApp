@@ -1791,6 +1791,8 @@ Usuarios por defecto / Default users:
 | Método | Ruta | Acceso / Access | Uso / Use |
 | --- | --- | --- | --- |
 | GET | `/api/reservations/incoming` | Sesión | Bandeja del anfitrión: reservas de **sus** hoteles |
+| GET | `/api/reservations/{id}` | Dueño, anfitrión del hotel o admin | Una reserva (página de confirmación) |
+| GET | `/api/reservations/{id}/history` | Dueño, anfitrión del hotel o admin | Bitácora de eventos de la reserva |
 | PUT | `/api/users/{userSec}` | Admin (campo `host`) | Marcar (`"S"`) o desmarcar (`"N"`) anfitrión |
 | PUT | `/api/hotel/update/{id}` | Admin | Asignar anfitrión con `hostId` |
 | PATCH | `/api/reservations/{id}/confirm` | Admin **o anfitrión del hotel** | `PENDING` → `CONFIRMED` (antes: solo admin) |
@@ -1868,6 +1870,51 @@ para que el usuario elija entre las unidades libres.
 curl -s "http://localhost:8080/api/hotel-unit/hotel/5/available?checkIn=2032-01-10&checkOut=2032-01-14"
 # {"success":true,"message":"Unidades disponibles obtenidas","code":0,
 #  "data":[{"uniSec":7,"hotSec":5,"uniName":"Habitación 102","uniCapacity":2,"uniPrice":180000,"uniState":"A"}]}
+```
+
+### `POST /api/reservations`: datos opcionales (HU realizar reserva)
+
+El body acepta dos campos **opcionales** que se guardan con la reserva y vuelven en todas las respuestas
+(`/me`, `/incoming`, `GET /{id}`); si no se mandan, salen `null`:
+
+| Campo | Tipo | Regla |
+| --- | --- | --- |
+| `arrivalTime` | `"HH:mm"` | Hora estimada de llegada |
+| `comments` | string | Comentarios para el anfitrión. Máx. 500 caracteres (si no → `400/1001`). Se guarda sin espacios a los lados; vacío → `null` |
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"unitId":1,"checkIn":"2032-02-10","checkOut":"2032-02-12","guests":2,"arrivalTime":"15:30","comments":"Llegamos con un bebé"}' \
+  http://localhost:8080/api/reservations
+# {"success":true,"message":"Reserva registrada","code":0,
+#  "data":{"resSec":14,…,"status":"CONFIRMED","arrivalTime":"15:30","comments":"Llegamos con un bebé"}}
+```
+
+### `GET /api/reservations/{id}`
+
+Devuelve una reserva (`ApiResponse<ReservationResponse>`). La puede ver el **dueño**, el **anfitrión del hotel** o un
+**administrador**; cualquier otro usuario → `403/1018`; si no existe → `404/1010`. El frontend la usa en la página de
+confirmación cuando se recarga.
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/reservations/14
+```
+
+### `GET /api/reservations/{id}/history`
+
+Bitácora de la reserva (tabla `reservation_history`), del evento más viejo al más nuevo. Mismo acceso que `GET /{id}`
+(otro usuario → `403/1018`; no existe → `404/1010`). Cada cambio de estado deja un evento: `CREATED` (al reservar),
+`CONFIRMED`, `CANCELLED` y `COMPLETED`. Cada evento guarda una **copia** de los datos de ese momento (hotel, unidad,
+fechas, huéspedes, total), así se lee igual aunque después cambien el hotel o la unidad.
+`actorRole`: `GUEST` (el dueño), `HOST` (anfitrión), `ADMIN` o `SYSTEM` (carga inicial / procesos). Retención: sin purga por ahora.
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/reservations/14/history
+# {"success":true,"message":"Historial de la reserva obtenido correctamente","code":0,"data":[
+#   {"id":31,"resSec":14,"event":"CREATED","status":"CONFIRMED","at":"2026-12-08T16:02:11","actorRole":"GUEST",
+#    "actorId":2,"actorName":"Juan Pérez","hotName":"Hotel Poblado Suite","unitName":"Hotel Poblado Suite",
+#    "checkIn":"2032-02-10","checkOut":"2032-02-12","guests":2,"totalPrice":500000},
+#   {"id":32,"resSec":14,"event":"CANCELLED","status":"CANCELLED", … ,"actorRole":"GUEST"}]}
 ```
 
 ---

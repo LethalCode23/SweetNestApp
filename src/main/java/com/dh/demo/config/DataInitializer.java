@@ -2,8 +2,10 @@ package com.dh.demo.config;
 
 import com.dh.demo.entity.*;
 import com.dh.demo.entity.Module;
+import com.dh.demo.entity.enums.ReservationEvent;
 import com.dh.demo.entity.enums.ReservationStatus;
 import com.dh.demo.repository.*;
+import com.dh.demo.service.IReservationHistoryService;
 import com.dh.demo.service.IReviewService;
 import jakarta.transaction.Transactional;
 import org.springframework.boot.ApplicationArguments;
@@ -11,6 +13,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +44,7 @@ public class DataInitializer implements ApplicationRunner {
     private final IPermissionProfilesModulePerRepository permissionProfilesModulePerRepository;
     private final ReviewRepository reviewRepository;
     private final IReviewService reviewService;
+    private final IReservationHistoryService reservationHistoryService;
 
     public DataInitializer(PaisRepository paisRepository,
                            DepartmentRepository departmentRepository,
@@ -61,8 +65,10 @@ public class DataInitializer implements ApplicationRunner {
                            IPermissionProfilesModulePerRepository permissionProfilesModulePerRepository,
                            IFeatureRepository featureRepository,
                            ReviewRepository reviewRepository,
-                           IReviewService reviewService
+                           IReviewService reviewService,
+                           IReservationHistoryService reservationHistoryService
     ) {
+        this.reservationHistoryService = reservationHistoryService;
         this.reviewRepository = reviewRepository;
         this.reviewService = reviewService;
         this.paisRepository = paisRepository;
@@ -322,7 +328,12 @@ public class DataInitializer implements ApplicationRunner {
         createReservation(guestUser, firstUnitOf(costaCaribe),    plusDays(10), plusDays(14), 4, ReservationStatus.CONFIRMED);
         createReservation(adminUser, firstUnitOf(hostalAndino),   plusDays(5),  plusDays(8),  1, ReservationStatus.CONFIRMED);
         // hoteles con hotConfirmReq='S' -> nacen PENDING (esperan al administrador)
+        Reservation withNotes =
         createReservation(guestUser, firstUnitOf(guadalajaraH),   plusDays(7),  plusDays(11), 3, ReservationStatus.PENDING);
+        // datos opcionales del formulario: se ven en "Mis reservas" y "Reservas recibidas"
+        withNotes.setResArrivalTime(LocalTime.of(15, 30));
+        withNotes.setResComments("Llegamos con un bebé; si es posible, una cuna en la habitación.");
+        reservationRepository.save(withNotes);
         createReservation(guestUser, firstUnitOf(chicamocha),     plusDays(20), plusDays(23), 2, ReservationStatus.PENDING);
         createReservation(guestUser, firstUnitOf(laPlataGarden),  plusDays(15), plusDays(19), 4, ReservationStatus.PENDING);
         // un CANCELLED para probar que no bloquea
@@ -389,8 +400,8 @@ public class DataInitializer implements ApplicationRunner {
         return hotel.getUnits().get(0);
     }
 
-    private void createReservation(User user, HotelUnit unit, LocalDate checkIn, LocalDate checkOut,
-                                   int guests, ReservationStatus status) {
+    private Reservation createReservation(User user, HotelUnit unit, LocalDate checkIn, LocalDate checkOut,
+                                          int guests, ReservationStatus status) {
 
         int nights = (int) ChronoUnit.DAYS.between(checkIn, checkOut);
 
@@ -402,9 +413,23 @@ public class DataInitializer implements ApplicationRunner {
         reservation.setResGuests(guests);
         reservation.setResPrice(unit.getUniPrice());
         reservation.setResTotal(nights * unit.getUniPrice());
-        reservation.setResStatus(status);
 
-        reservationRepository.save(reservation);
+        // Historial (actor null = sistema): nace PENDING o CONFIRMED y, si el seed la deja
+        // cancelada o finalizada, se registra ese segundo evento
+        ReservationStatus initial = status == ReservationStatus.PENDING
+                ? ReservationStatus.PENDING : ReservationStatus.CONFIRMED;
+        reservation.setResStatus(initial);
+        Reservation saved = reservationRepository.save(reservation);
+        reservationHistoryService.record(saved, ReservationEvent.CREATED, null);
+
+        if (status == ReservationStatus.CANCELLED || status == ReservationStatus.COMPLETED) {
+            saved.setResStatus(status);
+            saved = reservationRepository.save(saved);
+            reservationHistoryService.record(saved,
+                    status == ReservationStatus.CANCELLED ? ReservationEvent.CANCELLED : ReservationEvent.COMPLETED,
+                    null);
+        }
+        return saved;
     }
 
     private void setupPermissionsForModule(Profile profile, Module module, List<SubModuleSpec> submodules) {
