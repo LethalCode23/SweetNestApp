@@ -37,14 +37,11 @@ public class HotelImagesController {
         }
     }
 
+    /** 204 si se borro; 404 si no existe (lo resuelve GlobalExceptionHandler). */
     @DeleteMapping("/delete/{hotImgSec}")
     public ResponseEntity<Void> delete(@PathVariable Integer hotImgSec) {
 
-        try {
-            service.delete(hotImgSec);
-            return ResponseEntity.noContent().build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+        service.delete(hotImgSec);
+        return ResponseEntity.noContent().build();
     }
 }

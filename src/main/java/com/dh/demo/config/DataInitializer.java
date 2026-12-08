@@ -143,6 +143,22 @@ public class DataInitializer implements ApplicationRunner {
         setupPermissionsForModule(adminProfile, profileModule, favoritesSubmodules, List.of('R', 'D'));
         setupPermissionsForModule(userProfile, profileModule, favoritesSubmodules, List.of('R', 'D'));
 
+        // 4c. Sprint III - Fase 4: reservas desde la cuenta. "Mis reservas": ver (R) y cancelar (D).
+        // "Reservas recibidas" (anfitrion): ver (R) y confirmar/rechazar (U). Lo tiene todo usuario
+        // porque la marca de anfitrion es del usuario, no del perfil; si no es anfitrion de
+        // ningun hotel la lista viene vacia (regla 13).
+        List<SubModuleSpec> myReservationsSubmodules = List.of(
+                new SubModuleSpec("Mis reservas", "my-reservations")
+        );
+        setupPermissionsForModule(adminProfile, profileModule, myReservationsSubmodules, List.of('R', 'D'));
+        setupPermissionsForModule(userProfile, profileModule, myReservationsSubmodules, List.of('R', 'D'));
+
+        List<SubModuleSpec> incomingSubmodules = List.of(
+                new SubModuleSpec("Reservas recibidas", "incoming-reservations")
+        );
+        setupPermissionsForModule(adminProfile, profileModule, incomingSubmodules, List.of('R', 'U'));
+        setupPermissionsForModule(userProfile, profileModule, incomingSubmodules, List.of('R', 'U'));
+
         // 5. MÓDULO: Perfiles
         Module profilesModule = createModule("Panel de control", "/profiles", "Perfiles", 'A');
         List<SubModuleSpec> profilesSubmodules = List.of(
@@ -151,7 +167,7 @@ public class DataInitializer implements ApplicationRunner {
         setupPermissionsForModule(adminProfile, profilesModule, profilesSubmodules);
 
         // ── Users ────────────────────────────────────────────────────────────
-        User adminUser = createUser("Cristian", "Alexander", "admin@sweetnest.com", "Admin123", adminProfile);
+        User adminUser = createUser("Cristian", "Alexander", "microjs@anonymous.es", "miPasswordSegura123", adminProfile);
         User guestUser = createUser("Juan", "Pérez", "usuario@sweetnest.com", "Usuario123", userProfile);
         // Anfitriones (Fase 2): userHost='S' para poder ser asignados como host de un hotel
         User hostUserA = createUser("Laura", "Gómez", "anfitrion@sweetnest.com", "Anfitrion123", userProfile);
@@ -230,52 +246,52 @@ public class DataInitializer implements ApplicationRunner {
         Hotel poblado = createHotel("Hotel Poblado Suite",
                 "Un hermoso hotel boutique en el corazón de El Poblado.",
                 "Cra 43A #9-12, El Poblado",
-                250000, medellin, typeHotel, 'N', 2, 4,
+                250000, medellin, typeHotel, 'N', 2,
                 List.of(boutique), List.of(pool, parking));
         Hotel guadalajaraH = createHotel("Hotel Guadalajara Colonial",
                 "Disfruta del auténtico estilo jalisciense con mariachis y confort.",
                 "Av. Vallarta #2340",
-                120000, guadalajara, typeHotel, 'S', 3, 4,
+                120000, guadalajara, typeHotel, 'S', 3,
                 List.of(boutique, economico), List.of(pool, parking));
         Hotel chicamocha = createHotel("Hotel Chicamocha Real",
                 "Vista espectacular a la ciudad y la mejor comodidad santandereana.",
                 "Calle 34 #28-45, Centro",
-                180000, bucaramanga, typeHotel, 'S', 2, 3,
+                180000, bucaramanga, typeHotel, 'S', 2,
                 List.of(economico), List.of(pool, parking, wifi));
         Hotel hostalAndino = createHotel("Hostal Andino Bogotá",
                 "Ambiente acogedor y económico, ideal para viajeros que exploran la ciudad.",
                 "Cra 7 #12-34, La Candelaria",
-                90000, bogota, typeHotel, 'N', 1, 2,
+                90000, bogota, typeHotel, 'N', 1,
                 List.of(economico), List.of(pool, parking, wifi));
         Hotel costaCaribe = createHotel("Costa Caribe Barranquilla",
                 "Frente al río, con piscina y terraza para disfrutar del clima costeño.",
                 "Cra 51B #79-45, El Prado",
-                210000, barranquilla, typeCasa, 'N', 6, 4,
+                210000, barranquilla, typeCasa, 'N', 6,
                 List.of(playa, boutique), List.of(pool, parking, wifi));
         Hotel valleReal = createHotel("Hotel Valle Real Cali",
                 "Elegancia y confort en el corazón de la capital salsera.",
                 "Av. 6N #23-10, Granada",
-                160000, cali, typeHotel, 'S', 2, 4,
+                160000, cali, typeHotel, 'S', 2,
                 List.of(boutique), List.of(pool));
         Hotel soledadInn = createHotel("Soledad Inn Express",
                 "Opción práctica y económica cerca al aeropuerto.",
                 "Cl 30 #19-50, Centro",
-                75000, soledad, typeHotel, 'N', 1, 2,
+                75000, soledad, typeHotel, 'N', 1,
                 List.of(economico), List.of(wifi));
         Hotel buenosAiresPalace = createHotel("Buenos Aires Palace Hotel",
                 "Lujo clásico porteño a pasos del Obelisco.",
                 "Av. Corrientes 1234",
-                300000, buenosAiresCity, typeHotel, 'S', 2, 4,
+                300000, buenosAiresCity, typeHotel, 'S', 2,
                 List.of(boutique), List.of(parking, wifi));
         Hotel laPlataGarden = createHotel("La Plata Garden Hotel",
                 "Tranquilidad y jardines en una de las ciudades más verdes de Argentina.",
                 "Calle 50 #650",
-                140000, laPlata, typeDepto, 'S', 4, 4,
+                140000, laPlata, typeDepto, 'S', 4,
                 List.of(economico, boutique), List.of(pool, wifi));
         Hotel cdmxGrand = createHotel("Ciudad de México Grand Hotel",
                 "Ubicación privileged cerca del Zócalo, con vistas panorámicas.",
                 "Av. Juárez 88, Centro Histórico",
-                280000, ciudadDeMexico, typeHotel, 'N', 2, 4,
+                280000, ciudadDeMexico, typeHotel, 'N', 2,
                 List.of(boutique, playa), List.of(pool, wifi));
 
         // ── Anfitriones (Fase 2): cada hotel queda con su host (hotUserSec) ──
@@ -521,7 +537,7 @@ public class DataInitializer implements ApplicationRunner {
     }
 
     private Hotel createHotel(String name, String description, String address, int cost, City city,
-                              HotelType type, Character confirmReq, int unitCapacity, int unitPrice,
+                              HotelType type, Character confirmReq, int unitCapacity,
                               List<Category> hotelCategories, List<Feature> hotelFeatures) {
 
         Hotel hotel = new Hotel();
@@ -543,7 +559,7 @@ public class DataInitializer implements ApplicationRunner {
         unit.setHotel(hotel);
         unit.setUniName(name);
         unit.setUniCapacity(unitCapacity);
-        unit.setUniPrice(unitPrice);
+        unit.setUniPrice(cost); // Sprint III - Fase 4: antes recibia 2-4 (era la capacidad, no el precio)
         unit.setUniState('A');
         hotel.getUnits().add(unit);
 

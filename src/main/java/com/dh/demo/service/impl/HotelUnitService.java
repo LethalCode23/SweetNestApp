@@ -116,6 +116,15 @@ public class HotelUnitService implements IHotelUnitService {
                     "No se puede eliminar la unidad: tiene reservas activas");
         }
 
+        // Regla 2: todo alojamiento conserva al menos una unidad activa (si no, no se puede reservar).
+        Integer hotSec = entity.getHotel().getHotSec();
+        boolean isLastActive = 'A' == (entity.getUniState() == null ? 'A' : entity.getUniState())
+                && hotelUnitRepository.findByHotelHotSecAndUniStateOrderByUniNameAsc(hotSec, 'A').size() <= 1;
+        if (isLastActive) {
+            throw new DependentRecordsExistException(
+                    "No se puede eliminar la única unidad activa del alojamiento");
+        }
+
         hotelUnitRepository.delete(entity);
     }
 

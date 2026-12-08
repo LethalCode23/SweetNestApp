@@ -87,7 +87,11 @@ public class Hotel {
     )
     private List<Category> Categories = new ArrayList<>();
 
-    @ManyToMany(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    /**
+     * Sin cascade (Sprint III - Fase 3): las caracteristicas son un catalogo, no se crean
+     * ni se modifican desde el hotel. HotelService las carga de la BD antes de asignarlas.
+     */
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "hotel_feature",
             joinColumns = @JoinColumn(name = "hotSec_fk", referencedColumnName = "hotSec"), // FK de Hotel

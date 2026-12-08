@@ -17,6 +17,7 @@ public class HotelResponseDto {
     private int cost;
     private Character state;
     private CityDto city;
+    private HotelLocationDto location;
     private Integer typeId;
     private String typeName;
     /** 'S' la reserva requiere confirmacion, 'N' reserva inmediata. */

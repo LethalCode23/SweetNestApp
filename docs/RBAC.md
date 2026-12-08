@@ -70,6 +70,32 @@ Login (JWT) ──▶ GET /api/profiles/{profileId}/modules ──▶ Menú y ac
 > Los ejemplos cURL y las respuestas completas de estos endpoints están en
 > [API.md](../API.md#13-rbaccontroller--apiprofiles).
 
+## Autorización en el backend (quién puede llamar a qué)
+
+El árbol de módulos solo decide **qué muestra el frontend**. La protección real está en
+`config/SecurityConfiguration.java`, que filtra por URL y `HttpMethod`, y usa como criterio
+único la authority **`Administrador`** (`Profile.name`, ver `config/SecurityUtils`).
+
+| Recurso | Público | Usuario logueado | Solo `Administrador` |
+| --- | --- | --- | --- |
+| Hoteles | búsqueda, detalle, sugerencias, fechas ocupadas | `GET /api/hotel/all` | `POST /save`, `PUT /update/**`, `DELETE /delete/**` |
+| Categorías | `GET /all` | `GET /findById/**` | `POST`, `PUT`, `DELETE` |
+| Features, ciudades, departamentos, países | — | `GET` | `POST`, `PUT`, `DELETE` |
+| Imágenes de hotel | `GET /hotel-images/**` (archivos) | — | `POST`, `DELETE /api/hotel-images/**` |
+| Tipos de alojamiento, unidades | `GET` | — | `POST`, `PUT`, `DELETE` |
+| Usuarios `/api/users/**` | — | — | todos los métodos |
+| Perfiles, módulos y permisos (`/api/profile/**`, `/api/module/**`, `/api/PermissionProMod/**`, `/api/PermissionProModPer/**`, `PATCH /api/profiles/**`) | — | — | todos |
+| Menú `GET /api/profiles/{id}/modules` | — | **solo su propio perfil** | cualquiera |
+| Emails `/api/emails/**` | — | — | todos |
+| Reservas | — | crear, `/me`, `/incoming`, confirmar/cancelar (las reglas las valida el service) | `GET /api/reservations` |
+| Registro `/api/auth/register` | sí (siempre con el perfil por defecto) | — | puede mandar `profileId` |
+
+Errores (cuerpo `ApiResponse`):
+- sin token → **401** con code `1022`;
+- con token pero sin permiso → **403** con code `1018`.
+
+Los tests están en `SecurityAuthorizationTests`.
+
 ## Datos semilla (DataInitializer)
 
 Al arrancar, la clase `src/main/java/com/dh/demo/config/DataInitializer.java` puebla la base de datos
@@ -90,7 +116,7 @@ sistema completo sin cargar nada a mano.
 | Hoteles | `/hotels` | Hoteles | Administrador |
 | Catálogos | `/catalog` | Países, Departamentos, Ciudades, Categorías, Características | Administrador |
 | Usuarios y Seguridad | `/security` | Usuarios | Administrador |
-| Mi Cuenta | `/userProfile` | Mi Perfil (`/userProfile`), Mis favoritos (`/favorites`) | Administrador y Usuario |
+| Mi Cuenta | `/userProfile` | Mi Perfil (`/userProfile`), Mis favoritos (`/favorites`), Mis reservas (`/my-reservations`, R y D), Reservas recibidas (`/incoming-reservations`, R y U) | Administrador y Usuario |
 | Panel de control | `/profiles` | Perfiles | Administrador |
 
 Los permisos por acción se crean con `FULL_CRUD` (R, C, U, D), salvo "Mi Cuenta": "Mi Perfil" solo recibe

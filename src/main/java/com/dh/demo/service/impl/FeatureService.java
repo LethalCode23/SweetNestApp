@@ -29,9 +29,11 @@ public class FeatureService implements IFeatureService {
         }
 
         feature = featureMapper.toEntity(featureDto);
-        featureRepository.save(feature);
+        // Sprint III - Fase 6: el alta siempre crea. Antes, un feaSec en el body pisaba una
+        // caracteristica existente, y la respuesta devolvia el DTO de entrada sin el id generado.
+        feature.setFeaSec(null);
 
-        return featureDto;
+        return featureMapper.toDto(featureRepository.save(feature));
     }
 
     @Override

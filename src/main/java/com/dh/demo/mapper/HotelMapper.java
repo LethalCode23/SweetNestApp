@@ -4,10 +4,14 @@ import com.dh.demo.dto.CategoryDto;
 import com.dh.demo.dto.FeatureDto;
 import com.dh.demo.dto.HotelDto;
 import com.dh.demo.dto.HotelImagesDto;
+import com.dh.demo.dto.HotelLocationDto;
 import com.dh.demo.dto.HotelPolicyDto;
 import com.dh.demo.dto.HotelResponseDto;
+import com.dh.demo.entity.City;
+import com.dh.demo.entity.Department;
 import com.dh.demo.entity.Hotel;
 import com.dh.demo.entity.HotelImages;
+import com.dh.demo.entity.Pais;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import java.util.List;
@@ -31,6 +35,7 @@ public class HotelMapper {
                 .cost(hotel.getHotCost())
                 .state(hotel.getHotState())
                 .city(cityMapper.toDto(hotel.getCity()))
+                .location(mapLocation(hotel))
                 .typeId(hotel.getType() != null ? hotel.getType().getTypSec() : null)
                 .typeName(hotel.getType() != null ? hotel.getType().getTypName() : null)
                 .confirmReq(hotel.getHotConfirmReq())
@@ -146,5 +151,19 @@ public class HotelMapper {
         return hotel.getPolicies().stream()
                 .map(p -> new HotelPolicyDto(p.getPolSec(), p.getPolTitle(), p.getPolDescription()))
                 .collect(Collectors.toList());
+    }
+
+    private HotelLocationDto mapLocation(Hotel hotel) {
+
+        City city = hotel.getCity();
+        Department dep = city != null ? city.getDepartment() : null;
+        Pais pais = dep != null ? dep.getPais() : null;
+
+        return HotelLocationDto.builder()
+                .address(hotel.getHotAddress())
+                .city(city != null ? city.getCitName() : null)
+                .department(dep != null ? dep.getDepName() : null)
+                .country(pais != null ? pais.getPaiName() : null)
+                .build();
     }
 }

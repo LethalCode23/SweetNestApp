@@ -8,7 +8,9 @@ import com.dh.demo.repository.HotelRepository;
 import com.dh.demo.service.IFileStorageService;
 import com.dh.demo.service.IHotelImagesService;
 import com.dh.demo.validator.FileValidator;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.Optional;
@@ -65,9 +67,24 @@ public class HotelImagesService implements IHotelImagesService {
         }
     }
 
+    /**
+     * Sprint III - Fase 3: borra la fila y tambien el archivo fisico (antes quedaba
+     * huerfano en uploads/). El archivo se borra despues del commit.
+     */
     @Override
+    @Transactional
     public void delete(Integer hotImgSec) {
-        this.repository.deleteById(hotImgSec);
+
+        HotelImages image = repository.findById(hotImgSec)
+                .orElseThrow(() -> new EntityNotFoundException("Image not found with id: " + hotImgSec));
+
+        // Se saca de la coleccion del hotel: con orphanRemoval, si quedara ahi no se borraria.
+        if (image.getHotel() != null) {
+            image.getHotel().getHotelImages().remove(image);
+        }
+        repository.delete(image);
+
+        fileStorageService.deleteAfterCommit(List.of(image.getHotImgUrl()));
     }
 
     @Override

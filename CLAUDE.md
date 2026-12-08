@@ -64,16 +64,22 @@ Orden obligatorio: tipos → hoteles → unidades → reservas → favoritos →
   lo público se habilita en `config/SecurityConfiguration.java` filtrando por `HttpMethod`.
   Perfil admin = autoridad `Administrador` (`hasAuthority`), sale de `Profile.name`
   en `User.getAuthorities()`. Anfitrión = `users.userHost='S'`. Ver `docs/RBAC.md`.
+  Escritura de catálogos/hoteles y todo usuarios/perfiles/permisos = solo admin, por URL
+  (no `@PreAuthorize`: su excepción cae en el catch-all → 500). Chequeo en código: `config/SecurityUtils.isAdmin`
+  (nunca `hasControlAccess`). 401/403 salen como `ApiResponse` (`1022`/`1018`). Registro público ignora `profileId`.
 - **Mappers:** a mano con Lombok/`@Component` (no usa MapStruct), ver `mapper/HotelMapper`.
 
 ## Reglas de negocio ya decididas (no volver a preguntar)
 
 1. Solo se reserva la **unidad**; toda reserva → `hotel_units`, nunca → hotel.
-2. Todo alojamiento tiene ≥1 unidad (automática si `typMultiUnit='N'`).
+2. Todo alojamiento tiene ≥1 unidad: `HotelService.save` crea siempre una automática
+   (`newDefaultUnit`: nombre del hotel, `uniPrice = hotCost`, capacidad `unitCapacity` o 2).
+   En `typMultiUnit='N'` es la única, y su precio sigue a `hotCost` al editar. No se puede borrar
+   la última unidad activa (409).
 3. El día de salida queda libre: cruce = `existe.checkIn < nueva.checkOut && existe.checkOut > nueva.checkIn`.
 4. `PENDING` y `CONFIRMED` ocupan unidad; `CANCELLED` y `COMPLETED`, no.
 5. `hotConfirmReq='N'` → la reserva nace `CONFIRMED`; `'S'` → nace `PENDING` y la confirma
-   el admin **o el anfitrión del hotel**.
+   el admin **o el anfitrión del hotel**. Al crear, `hotConfirmReq` null → `'N'` (Sprint III Fase 4).
 6. Reserva siempre nace con precio congelado (`resPrice`) y `resTotal` calculado en backend.
 7. Búsqueda y detalle públicos; reservar exige sesión. Usuario sale del **token**, nunca del body.
 8. Rutas nuevas siguen la convención existente (`/api/hotel/...`), no se migra a plural.

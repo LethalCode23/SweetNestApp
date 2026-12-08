@@ -4,6 +4,7 @@ import com.dh.demo.dto.CategoryDto;
 import com.dh.demo.entity.Category;
 import com.dh.demo.repository.CategoryRepository;
 import com.dh.demo.service.ICategoryService;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
@@ -36,7 +37,7 @@ public class CategoryService implements ICategoryService {
     @Override
     public CategoryDto update(Integer id, CategoryDto categoryDto) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Category not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Category not found with id: " + id)); // 404 (antes 500)
 
         category.setCatName(categoryDto.getCatName());
         category.setCatEst(categoryDto.getCatEst());
@@ -62,6 +63,12 @@ public class CategoryService implements ICategoryService {
 
     @Override
     public void delete(Integer id) {
+
+        // Igual que FeatureService: si no existe -> 404 (antes respondia 204 sin borrar nada).
+        // Si hay hoteles con la categoria, la FK de hotel_category hace fallar el borrado -> 409.
+        if (!categoryRepository.existsById(id)) {
+            throw new EntityNotFoundException("Category not found with id: " + id);
+        }
         categoryRepository.deleteById(id);
     }
 

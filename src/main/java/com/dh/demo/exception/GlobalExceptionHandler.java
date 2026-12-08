@@ -3,6 +3,7 @@ package com.dh.demo.exception;
 import com.dh.demo.common.ApiResponseCode;
 import com.dh.demo.dto.response.ApiResponse;
 import com.dh.demo.exception.BusinessRuleException;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -43,10 +44,15 @@ public class GlobalExceptionHandler {
         return buildError(ex.getMessage(), HttpStatus.NOT_FOUND, ApiResponseCode.HOTEL_NOT_FOUND);
     }
 
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleEntityNotFound(EntityNotFoundException ex) {
+        return buildError(ex.getMessage(), HttpStatus.NOT_FOUND, ApiResponseCode.RESOURCE_NOT_FOUND);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
 
-        log.error("Error creating user", ex);
+        log.error("Error no controlado", ex);
         return buildError("Error interno del servidor", HttpStatus.INTERNAL_SERVER_ERROR, ApiResponseCode.INTERNAL_ERROR);
     }
 

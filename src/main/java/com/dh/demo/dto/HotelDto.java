@@ -21,8 +21,13 @@ public class HotelDto {
     private String typeName;
     /** Anfitrion del hotel (users.userSec). Null = sin asignar. */
     private Long hostId;
-    /** 'S' la reserva requiere confirmacion, 'N' reserva inmediata. */
+    /** 'S' la reserva requiere confirmacion, 'N' reserva inmediata (default al crear). */
     private Character hotConfirmReq;
+    /**
+     * Solo al crear: capacidad (huespedes) de la unidad que se genera automaticamente.
+     * Null = 2. La unidad nace con el nombre del hotel y uniPrice = hotCost.
+     */
+    private Integer unitCapacity;
     private List<HotelImagesDto> hotelImagesUrl;
     private List<Integer> categoryIds;
     private List<Integer> featureIds;

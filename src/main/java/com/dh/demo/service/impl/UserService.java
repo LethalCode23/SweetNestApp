@@ -3,6 +3,7 @@ package com.dh.demo.service.impl;
 import com.dh.demo.authentication.LoginRequest;
 import com.dh.demo.authentication.RegisterRequest;
 import com.dh.demo.config.JwtService;
+import com.dh.demo.config.SecurityUtils;
 import com.dh.demo.dto.AuthDto;
 import com.dh.demo.dto.ProfileDto;
 import com.dh.demo.dto.RegistrationEmailDTO;
@@ -12,6 +13,7 @@ import com.dh.demo.dto.response.LoginResponseDto;
 import com.dh.demo.dto.response.RegisterResponseDto;
 import com.dh.demo.entity.Profile;
 import com.dh.demo.entity.User;
+import com.dh.demo.exception.EmailAlreadyExistsException;
 import com.dh.demo.repository.IUserRepository;
 import com.dh.demo.service.IEmailService;
 import com.dh.demo.service.IProfileService;
@@ -45,16 +47,25 @@ public class UserService implements IUserService {
     @Override
     public RegisterResponseDto save(RegisterRequest registerRequest) {
 
+        // Sprint III - Fase 6: antes caia en la violacion del UNIQUE y respondia
+        // "No se puede eliminar: el registro tiene datos dependientes".
+        if (repository.findByUserEmail(registerRequest.getEmail()).isPresent()) {
+            throw new EmailAlreadyExistsException("Ya existe una cuenta con el email " + registerRequest.getEmail());
+        }
+
         ProfileDto profile;
 
-        if (registerRequest.getProfileId() == null){
+        // Sprint III - Fase 1: el perfil elegido solo vale si lo asigna un administrador
+        // (alta desde el panel). En el registro publico siempre va el perfil por defecto.
+        if (registerRequest.getProfileId() == null || !SecurityUtils.currentUserIsAdmin()) {
 
             profile = profileService.findByIsDefault('S') // S for default
                     .orElseThrow(() -> new IllegalArgumentException("Profile no found"));
         } else {
 
             profile = profileService.findById(registerRequest.getProfileId())
-                    .orElseThrow(() -> new IllegalArgumentException("Profile no found"));
+                    .orElseThrow(() -> new EntityNotFoundException("Profile not found with id: "
+                            + registerRequest.getProfileId()));
         }
 
         Profile profileSave = new Profile( // pendiente ajustar
@@ -179,21 +190,26 @@ public class UserService implements IUserService {
         User user = repository.findById(userSec)
                 .orElseThrow(() -> new EntityNotFoundException("User not found with id: " + userSec));
 
-        ProfileDto profileSearched = profileService.findById(request.getProfileId())
-                .orElseThrow(() -> new IllegalArgumentException("Profile no found"));
-
-        Profile profile = new Profile( // pendiente ajustar
-                profileSearched.getProId(),
-                profileSearched.getProName(),
-                profileSearched.getProState(),
-                profileSearched.getIsDefault(),
-                profileSearched.getHasControlAccess()
-        );
-
         user.setUserFirstName(request.getFirstName());
         user.setUserLastName(request.getLastName());
         user.setUserEmail(request.getEmail());
-        user.setProfile(profile);
+
+        // profileId null = no cambia el perfil (antes findById(null) terminaba en 500).
+        // La ruta PUT /api/users/** es solo de administrador (SecurityConfiguration).
+        if (request.getProfileId() != null) {
+
+            ProfileDto profileSearched = profileService.findById(request.getProfileId())
+                    .orElseThrow(() -> new EntityNotFoundException("Profile not found with id: "
+                            + request.getProfileId()));
+
+            user.setProfile(new Profile( // pendiente ajustar
+                    profileSearched.getProId(),
+                    profileSearched.getProName(),
+                    profileSearched.getProState(),
+                    profileSearched.getIsDefault(),
+                    profileSearched.getHasControlAccess()
+            ));
+        }
 
         // Marca de anfitrion (Fase 2): null = no cambia la marca.
         if (request.getHost() != null) {

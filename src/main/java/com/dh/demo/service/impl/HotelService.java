@@ -5,21 +5,25 @@ import com.dh.demo.entity.Category;
 import com.dh.demo.entity.City;
 import com.dh.demo.entity.Feature;
 import com.dh.demo.entity.Hotel;
+import com.dh.demo.entity.HotelImages;
 import com.dh.demo.entity.HotelPolicy;
 import com.dh.demo.entity.HotelType;
+import com.dh.demo.entity.HotelUnit;
 import com.dh.demo.entity.User;
 import com.dh.demo.exception.HotelNotFoundException;
 import com.dh.demo.exception.HotelTypeNotFoundException;
 import com.dh.demo.exception.UserNotHostException;
 import com.dh.demo.exception.UserNotFoundException;
-import com.dh.demo.mapper.FeatureMapper;
 import com.dh.demo.mapper.HotelMapper;
 import com.dh.demo.repository.CategoryRepository;
 import com.dh.demo.repository.CityRepository;
 import com.dh.demo.repository.HotelRepository;
 import com.dh.demo.repository.HotelTypeRepository;
+import com.dh.demo.repository.IFeatureRepository;
 import com.dh.demo.repository.IUserRepository;
+import com.dh.demo.service.IFileStorageService;
 import com.dh.demo.service.IHotelService;
+import jakarta.persistence.EntityNotFoundException;
 import com.dh.demo.specification.HotelSpecification;
 import lombok.AllArgsConstructor;
 import com.dh.demo.dto.response.SearchSuggestionDto;
@@ -30,8 +34,10 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -43,8 +49,8 @@ public class HotelService implements IHotelService {
     private final CategoryRepository categoryRepository;
     private final HotelTypeRepository hotelTypeRepository;
     private final IUserRepository userRepository;
-    private final FeatureService featureService;
-    private final FeatureMapper featureMapper;
+    private final IFeatureRepository featureRepository;
+    private final IFileStorageService fileStorageService;
     private final HotelMapper hotelMapper;
 
     @Override
@@ -58,7 +64,9 @@ public class HotelService implements IHotelService {
         hotel.setHotAddress(hotelDto.getHotAddress());
         hotel.setHotCost(hotelDto.getHotCost());
         hotel.setHotState(hotelDto.getHotState());
-        hotel.setHotConfirmReq(hotelDto.getHotConfirmReq() == null ? 'S' : hotelDto.getHotConfirmReq());
+        // Sprint III - Fase 4: por defecto la reserva es inmediata. Antes era 'S' y, como el
+        // form no mandaba el campo, todo hotel nuevo dejaba sus reservas en PENDING.
+        hotel.setHotConfirmReq(hotelDto.getHotConfirmReq() == null ? 'N' : hotelDto.getHotConfirmReq());
 
         City city = cityRepository.findById(hotelDto.getHotCitSec())
                 .orElseThrow(() -> new RuntimeException("City not found"));
@@ -72,16 +80,8 @@ public class HotelService implements IHotelService {
             hotel.setCategories(categories);
         }
 
-        if (hotelDto.getFeatureIds() != null && !hotelDto.getFeatureIds().isEmpty()) {
-
-            List<FeatureDto> featuresDto = featureService.findByAllId(hotelDto.getFeatureIds());
-
-            List<Feature> features = featuresDto
-                    .stream()
-                    .map(featureMapper::toEntity)
-                    .collect(Collectors.toList());
-
-            hotel.setFeatures(features);
+        if (hotelDto.getFeatureIds() != null) {
+            hotel.setFeatures(findFeatures(hotelDto.getFeatureIds()));
         }
 
         if (hotelDto.getPolicies() != null) {
@@ -89,9 +89,36 @@ public class HotelService implements IHotelService {
         }
 
         hotel.setCity(city);
+
+        // Regla 2 (CLAUDE.md): todo alojamiento tiene >= 1 unidad. Antes solo la creaba
+        // DataInitializer y los hoteles del panel quedaban sin poder reservarse.
+        hotel.getUnits().add(newDefaultUnit(hotel, hotelDto.getUnitCapacity()));
+
         Hotel savedHotel = repository.save(hotel);
 
         return mapToDto(savedHotel);
+    }
+
+    private static final int DEFAULT_UNIT_CAPACITY = 2;
+
+    /**
+     * Unidad automatica de un alojamiento: nombre del hotel, precio = hotCost.
+     * En tipos de una sola unidad es la unica; en multi-unidad es la primera
+     * y el admin puede editarla o sumar mas desde el panel.
+     */
+    public static HotelUnit newDefaultUnit(Hotel hotel, Integer capacity) {
+
+        HotelUnit unit = new HotelUnit();
+        unit.setHotel(hotel);
+        unit.setUniName(hotel.getHotName());
+        unit.setUniCapacity(capacity == null || capacity < 1 ? DEFAULT_UNIT_CAPACITY : capacity);
+        unit.setUniPrice(hotel.getHotCost());
+        unit.setUniState('A');
+        return unit;
+    }
+
+    private static boolean isSingleUnit(Hotel hotel) {
+        return hotel.getType() != null && Character.valueOf('N').equals(hotel.getType().getTypMultiUnit());
     }
 
 
@@ -136,21 +163,23 @@ public class HotelService implements IHotelService {
             hotel.setCategories(categories);
         }
 
-        if (hotelDto.getFeatureIds() != null && !hotelDto.getFeatureIds().isEmpty()) {
-
-            List<FeatureDto> featuresDto = featureService.findByAllId(hotelDto.getFeatureIds());
-
-            List<Feature> features = featuresDto
-                    .stream()
-                    .map(featureMapper::toEntity)
-                    .collect(Collectors.toList());
-
-            hotel.setFeatures(features);
+        // null = no cambia; lista (incluso vacia) = reemplaza todas (igual que las politicas).
+        if (hotelDto.getFeatureIds() != null) {
+            hotel.setFeatures(findFeatures(hotelDto.getFeatureIds()));
         }
 
         // HU #26: null = no cambia; lista (incluso vacia) = reemplaza todas.
         if (hotelDto.getPolicies() != null) {
             replacePolicies(hotel, hotelDto.getPolicies());
+        }
+
+        // Fase 4: hoteles creados antes del arreglo pueden no tener unidad -> se crea ahora.
+        // En los de una sola unidad, el precio de la unidad sigue a hotCost (mismo precio en
+        // el panel, la card y el detalle).
+        if (hotel.getUnits().isEmpty()) {
+            hotel.getUnits().add(newDefaultUnit(hotel, hotelDto.getUnitCapacity()));
+        } else if (isSingleUnit(hotel) && hotel.getUnits().size() == 1) {
+            hotel.getUnits().get(0).setUniPrice(hotel.getHotCost());
         }
 
         Hotel updated = repository.save(hotel);
@@ -175,6 +204,26 @@ public class HotelService implements IHotelService {
             policy.setHotel(hotel);
             hotel.getPolicies().add(policy);
         }
+    }
+
+    /**
+     * Sprint III - Fase 3: las caracteristicas se cargan de la BD (entidades managed).
+     * Antes se armaban con FeatureMapper.toEntity -> objetos "detached" con id, y el
+     * cascade PERSIST del alta tiraba "detached entity passed to persist" (500).
+     * Si algun id no existe -> 404.
+     */
+    private List<Feature> findFeatures(List<Integer> featureIds) {
+
+        Set<Integer> requested = new LinkedHashSet<>(featureIds);
+        List<Feature> features = featureRepository.findAllById(requested);
+
+        if (features.size() != requested.size()) {
+            Set<Integer> found = features.stream().map(Feature::getFeaSec).collect(Collectors.toSet());
+            requested.removeAll(found);
+            throw new EntityNotFoundException("Feature not found with id: " + requested);
+        }
+
+        return new ArrayList<>(features);
     }
 
     private HotelType findType(Integer typeId) {
@@ -209,9 +258,26 @@ public class HotelService implements IHotelService {
         return user;
     }
 
+    /**
+     * Sprint III - Fase 3: ademas de las filas (imagenes, unidades y politicas caen por
+     * cascade), borra los archivos fisicos de sus imagenes, recien despues del commit.
+     * Si el hotel tiene reservas, el borrado falla (409) y los archivos quedan.
+     */
     @Override
+    @Transactional
     public void delete(Integer id) {
-        this.repository.deleteById(id);
+
+        Hotel hotel = repository.findById(id)
+                .orElseThrow(() -> new HotelNotFoundException("Hotel no found with id: " + id));
+
+        List<String> imageUrls = hotel.getHotelImages().stream()
+                .map(HotelImages::getHotImgUrl)
+                .toList();
+
+        repository.delete(hotel);
+        repository.flush(); // si hay datos dependientes, que falle aca y no se programe el borrado
+
+        fileStorageService.deleteAfterCommit(imageUrls);
     }
 
     @Override

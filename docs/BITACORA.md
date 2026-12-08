@@ -429,3 +429,83 @@ Plan: `docs/planes/completados/favoritos.md`.
 - Nuevo `HotelUnitAvailabilityTests` (5): sin token, unidad reservada excluida, cancelada no bloquea, día de salida libre, 400.
   Total 87/87 (corrido en una copia). `API.md` §17.
 
+
+---
+
+## 2026-12-01 — Sprint III · Fase 1: seguridad y autorización (feedback de la profesora)
+
+- Plan: `../PLAN_CORRECCIONES_SPRINT_III.md` (Fase 1). Punto del feedback: "Autorización y permisos en el backend (NO CORREGIDO)".
+- `SecurityConfiguration`: la escritura de categorías, hoteles, imágenes, features y catálogos geográficos pasa a ser solo de `Administrador`.
+  - También quedan solo de admin todos los métodos de `/api/users/**`, `/api/profile/**`, `/api/module/**`, `/api/PermissionProMod/**`, `/api/PermissionProModPer/**` y `/api/emails/**`, y el `PATCH /api/profiles/**`.
+  - Las reglas van por URL, no con `@PreAuthorize`: así la `AccessDeniedException` no cae en el catch-all del `GlobalExceptionHandler` (que daría 500).
+- 401 y 403 ahora devuelven cuerpo `ApiResponse`:
+  - 403 → `1018` (`security.forbidden`);
+  - 401 → código nuevo `1022 AUTHENTICATION_REQUIRED` (`security.unauthorized`).
+- Registro: `profileId` solo se respeta si quien llama ya es admin (alta desde el panel). En el registro público se asigna el perfil por defecto. `email` y `password` pasan a `@NotBlank`.
+- `PUT /api/users/{id}`:
+  - se quitó `assertIsAdmin` (usaba `hasControlAccess`); el criterio único de admin pasa a ser la authority `Administrador` (`config/SecurityUtils`);
+  - `profileId` null mantiene el perfil (antes daba 500);
+  - un perfil inexistente devuelve 404.
+- `GET /api/profiles/{id}/modules`: un usuario que no es admin solo puede leer su propio perfil (403/1018).
+- `GlobalExceptionHandler`: `EntityNotFoundException` → 404 con el código nuevo `1023 RESOURCE_NOT_FOUND`. El log del 500 ya no dice "Error creating user".
+- Nuevo `SecurityAuthorizationTests` (17), centrado en lo que se rechaza. Total: 104/104.
+- Cierra DT-042 del front: `api/profile` ahora exige `Administrador`.
+---
+
+## 2026-12-01 — Sprint III · Fase 3: alta de hotel con características y borrado de imágenes
+
+- Plan: `../PLAN_CORRECCIONES_SPRINT_III.md` (Fase 3).
+- **500 al crear un hotel con `featureIds`:**
+  - Causa: `FeatureMapper.toEntity` arma `Feature` detached (con id) y `Hotel.features` tenía `cascade PERSIST`, entonces Hibernate tiraba "detached entity passed to persist".
+  - Arreglo: `HotelService.findFeatures` usa `featureRepository.findAllById`. Si falta algún id → 404 (`1023`).
+  - `Hotel.features` ya no tiene cascade, porque es un catálogo.
+  - En `save` y `update`, `featureIds` null = no cambia; una lista (aunque esté vacía) reemplaza todas. Antes, en el update no se podían quitar todas.
+- **Imágenes:**
+  - `HotelImagesService.delete` borra la fila y el archivo físico (404 si no existe).
+  - `HotelService.delete` junta las URLs de las imágenes, borra el hotel (404 si no existe; 409 si tiene reservas) y después borra los archivos.
+  - En los dos casos, el borrado de archivos se hace con `IFileStorageService.deleteAfterCommit`: si la BD hace rollback, los archivos no se tocan.
+- `LocalFileStorageService.delete`:
+  - ignora las URLs externas y las rutas fuera de `uploadDir`;
+  - deja en el log (`warn`) lo que no pudo borrar, en lugar de tragarse el error;
+  - se quitaron los `System.out` de debug del upload.
+- `HotelImagesController.delete` ya no convierte todo en 500: los errores los resuelve el `GlobalExceptionHandler`.
+- Nuevo `HotelFeaturesAndImagesTests` (6). No es `@Transactional`, porque el archivo se borra en `afterCommit`; usa `app.upload.dir=target/test-uploads`. Total: 110/110.
+- Los archivos huérfanos que ya había en `uploads/hotel-images/` no se limpian solos.
+---
+
+## 2026-12-01 — Sprint III · Fase 4: unidades, precios y confirmación de reservas
+
+- Plan: `../PLAN_CORRECCIONES_SPRINT_III.md` (Fase 4).
+- **Unidades:** `HotelService.save` crea siempre la unidad automática (`newDefaultUnit`: nombre del hotel, `uniPrice = hotCost`, capacidad `HotelDto.unitCapacity` o 2).
+  - Antes solo la creaba `DataInitializer`, así que un apartamento creado desde el panel no se podía reservar ("no tiene unidades disponibles").
+  - En `update`: si el hotel no tiene unidades (creado antes del arreglo), se le crea una. Si es de una sola unidad y tiene exactamente una, su precio pasa a ser `hotCost`.
+  - `HotelUnitService.delete` no permite borrar la última unidad activa (409/1017).
+- **Precios del seed:** `DataInitializer.createHotel` recibía `(capacidad, precio)` como `2, 4`, entonces las unidades automáticas costaban 2–4 COP. Ahora la unidad toma `cost` y se quitó el parámetro `unitPrice`.
+- **Confirmación:** `hotConfirmReq` null al crear pasa a ser `'N'` (antes `'S'`): como el form no lo mandaba, todas las reservas de hoteles nuevos quedaban PENDING.
+- **RBAC:** dos submódulos nuevos en "Mi Cuenta", para ambos perfiles:
+  - "Mis reservas" (`my-reservations`, R y D);
+  - "Reservas recibidas" (`incoming-reservations`, R y U). Es para todos porque la marca de anfitrión es del usuario, no del perfil.
+- Nuevo `HotelUnitsAndConfirmationTests` (7). Total: 117/117.
+- **No cambia:** rechazar una reserva siguen pudiéndolo hacer solo el dueño o el admin (regla 12). El anfitrión confirma, pero no rechaza.
+---
+
+## 2026-12-01 — Sprint III · Fase 6: tests de lo que el sistema debe rechazar
+
+- Plan: `../PLAN_CORRECCIONES_SPRINT_III.md` (Fase 6). Punto del feedback: "Testing (PARCIAL)". Pedía cubrir registro y roles, restricciones de acceso, operaciones de categorías y características, y lo que se rechaza.
+- **Tests nuevos:**
+  - `AuthRegisterTests` (6): registro y login reales con el JWT del backend (sin usuario simulado). Quien se registra mandando el perfil de admin recibe un token que da 403 en lo de admin, pero 200 en favoritos. Cubre también email duplicado (409/1002), password corta (400) y login inválido (401/1003).
+  - `AdminEndpointsSecurityTests` (84, parametrizado): 42 endpoints de administración. Un usuario común recibe 403/1018 y alguien sin sesión 401/1022. **Si se agrega un endpoint de admin, sumarlo a `adminOnly()`.**
+  - `CategoryFeatureCrudTests` (6, sin `@Transactional`, porque el 409 sale de la FK al hacer commit): CRUD de categorías y características; borrar una en uso → 409 y no se borra; inexistente → 404.
+- **Bugs que aparecieron al escribir los tests:**
+  - Registro con email existente: respondía 409 con el texto "No se puede eliminar: el registro tiene datos dependientes". Ahora: `EmailAlreadyExistsException` → 409/1002.
+  - `CategoryService.update` con un id inexistente daba 500 (`RuntimeException`). `delete` respondía 204 sin borrar nada. Ahora los dos dan 404.
+  - `FeatureService.save` devolvía el DTO de entrada sin el id generado. Si el body traía `feaSec`, **pisaba una característica existente**. Ahora siempre crea y devuelve lo guardado.
+- Total: **213/213**. Sin hacer: las validaciones de los ABM (6.4) van con la Fase 2, porque hoy esas validaciones no existen.
+---
+
+## 2026-12-01 — Sprint III · Fase 5: DT-036 en filtro JWT y ubicación completa del hotel (Antigravity)
+
+- Plan: `../PLAN_CORRECCIONES_SPRINT_III.md` (Fase 5 — puntos 5.3 y 5.9).
+- **DT-036 (`config/JwtAuthenticationFilter.java`):** si el header `Authorization: Bearer ...` trae un token vencido, malformado o de un usuario inexistente, ahora captura `JwtException | IllegalArgumentException | UsernameNotFoundException`, limpia el `SecurityContext` y deja continuar la cadena de filtros. Así los endpoints públicos (`permitAll`) responden **200** y los protegidos siguen respondiendo **401 (`1022`)** desde el `AuthenticationEntryPoint`.
+- **Ubicación completa en el detalle (`dto/HotelLocationDto.java`, `dto/HotelResponseDto.java`, `mapper/HotelMapper.java`):** `GET /api/hotel/findDetailById/{id}` expone `location { address, city, department, country }` conservando `address` y `city` por compatibilidad.
+- Nuevo `Phase5PublicAndLocationTests` (3 tests, **3/3 OK**; total acumulado **216/216**).
