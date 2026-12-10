@@ -1,5 +1,8 @@
 package com.dh.demo;
 
+import com.dh.demo.service.IEmailService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
 import com.jayway.jsonpath.JsonPath;
 import com.dh.demo.entity.Hotel;
 import com.dh.demo.entity.HotelUnit;
@@ -31,6 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Transactional
 class ReservasPhase2BAcceptanceTests {
+
+    /** La creacion de reservas dispara el correo de confirmacion: se mockea para no usar SMTP. */
+    @MockitoBean private IEmailService emailService;
 
     private static final String MULTI_UNIT_HOTEL = "Hotel Valle Real Cali"; // 2 unidades
     private static final int UNIT_UNAVAILABLE = 1011;

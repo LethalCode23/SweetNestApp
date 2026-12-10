@@ -1890,6 +1890,25 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/
 #  "data":{"resSec":14,…,"status":"CONFIRMED","arrivalTime":"15:30","comments":"Llegamos con un bebé"}}
 ```
 
+### `POST /api/reservations`: correo de confirmación (HU correo de reserva)
+
+Al crear una reserva, el backend le manda un **correo HTML** al email del usuario del token. No hay que llamar a ningún
+endpoint extra.
+
+- **Cuándo:** se envía después del commit (`ReservationEmailListener`, `@TransactionalEventListener(AFTER_COMMIT)`) y
+  de forma asíncrona (`@Async`). Si la reserva falla no sale ningún correo, y si falla el SMTP la reserva igual responde
+  `201` (el error solo queda en el log).
+- **Contenido:**
+  - Datos de la reserva: hotel y unidad, dirección y ciudad, check-in y check-out, noches, huéspedes, hora de llegada,
+    total, número de reserva y fecha y hora en que se hizo.
+  - Contacto del anfitrión (nombre y correo). Si el hotel no tiene anfitrión, se usa `app.contact.*`. El WhatsApp de
+    soporte va siempre.
+  - Botón "Ver mi reserva", que lleva a `app.frontend.base-url` + `/reservas/{id}/confirmacion`.
+- **Asunto:** `Reserva confirmada #<id> - <hotel>`, o `Reserva recibida (pendiente de confirmación) #<id> - <hotel>` si
+  la reserva queda `PENDING`.
+- Para que el correo llegue de verdad, configurar `spring.mail.username` y `spring.mail.password` (en Gmail, con una
+  contraseña de aplicación).
+
 ### `GET /api/reservations/{id}`
 
 Devuelve una reserva (`ApiResponse<ReservationResponse>`). La puede ver el **dueño**, el **anfitrión del hotel** o un

@@ -1,5 +1,8 @@
 package com.dh.demo;
 
+import com.dh.demo.service.IEmailService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
 import com.dh.demo.dto.request.CreateReservationRequest;
 import com.dh.demo.dto.response.ReservationResponse;
 import com.dh.demo.entity.HotelUnit;
@@ -35,6 +38,9 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SpringBootTest
 class ReservasConcurrencyTests {
+
+    /** La creacion de reservas dispara el correo de confirmacion: se mockea para no usar SMTP. */
+    @MockitoBean private IEmailService emailService;
 
     private static final String SINGLE_UNIT_HOTEL = "Costa Caribe Barranquilla"; // casa, 1 unidad
     private static final LocalDate CHECK_IN = LocalDate.of(2033, 1, 10);

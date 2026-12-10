@@ -537,3 +537,24 @@ Plan: `docs/planes/completados/favoritos.md`.
 - `ReservationHistoryRepository.deleteByReservationResSecIn`: lo usa `ReservasConcurrencyTests` en su limpieza. Antes borraba reservas y ahora la FK del historial lo impedía.
 - Nuevo `ReservationHistoryTests` (**6/6 OK**). Total **224/230**: los 6 que fallan son los mismos de la entrada anterior (correo del admin en el seed).
 - ⚠️ Nota: los `messages*.properties` están en **ISO-8859-1**. Si se agregan claves con un editor o script en UTF-8, se rompen las tildes existentes. Usar `\uXXXX` y no reescribir el archivo entero.
+---
+
+## 2026-12-09: HU correo de confirmación de reserva
+
+- **Correo automático al crear una reserva:**
+  - `ReservationService.create` publica `ReservationCreatedEvent` (`event/`) con un `BookingEmailDTO` (`dto/`). El DTO
+    lo arma `ReservationMapper.toBookingEmail` dentro de la transacción, porque las relaciones son LAZY.
+  - `service/impl/ReservationEmailListener` lo envía con `@TransactionalEventListener(AFTER_COMMIT)` y `@Async`. Si hay
+    rollback no sale ningún correo, y un fallo de SMTP no rompe la reserva.
+- **`IEmailService.sendBookingConfirmation`:**
+  - La firma pasa a `(BookingEmailDTO)`. Antes recibía 5 strings y nadie la usaba.
+  - Plantilla HTML responsive (tablas, CSS inline, media query de 600px), con todos los datos escapados.
+  - Asunto y texto según `CONFIRMED` / `PENDING`.
+  - Contacto: el anfitrión del hotel, o `app.contact.*` si el hotel no tiene. El WhatsApp de soporte va siempre.
+  - Botón "Ver mi reserva" hacia `app.frontend.base-url` (propiedad nueva).
+- Tests:
+  - Las clases que crean reservas mockean `IEmailService` con `@MockitoBean`, para no usar SMTP.
+  - Nuevo `ReservationEmailTests` (**7/7 OK**). Total **233/239**: los 6 que fallan son los mismos de antes (correo del
+    admin en el seed).
+- Frontend: la página de confirmación avisa que se envió el correo. `API.md` actualizado.
+- Plan: `docs/planes/en-curso/correo-reserva.md`. Falta probar con un SMTP real.

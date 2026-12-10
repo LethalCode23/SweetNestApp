@@ -1,5 +1,8 @@
 package com.dh.demo;
 
+import com.dh.demo.service.IEmailService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -27,6 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Transactional
 class AdminEndpointsSecurityTests {
+
+    /** La creacion de reservas dispara el correo de confirmacion: se mockea para no usar SMTP. */
+    @MockitoBean private IEmailService emailService;
 
     @Autowired private MockMvc mockMvc;
 

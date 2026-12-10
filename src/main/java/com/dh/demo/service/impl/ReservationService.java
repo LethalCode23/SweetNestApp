@@ -5,6 +5,7 @@ import com.dh.demo.dto.response.HotelUnavailableDatesResponse;
 import com.dh.demo.dto.response.ReservationHistoryResponse;
 import com.dh.demo.dto.response.ReservationResponse;
 import com.dh.demo.entity.enums.ReservationEvent;
+import com.dh.demo.event.ReservationCreatedEvent;
 import com.dh.demo.service.IReservationHistoryService;
 import com.dh.demo.entity.Hotel;
 import com.dh.demo.entity.HotelUnit;
@@ -29,6 +30,7 @@ import com.dh.demo.repository.ReservationRepository;
 import com.dh.demo.repository.IUserRepository;
 import com.dh.demo.service.IReservationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -58,6 +60,7 @@ public class ReservationService implements IReservationService {
     private final IUserRepository userRepository;
     private final ReservationMapper mapper;
     private final IReservationHistoryService historyService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -131,6 +134,8 @@ public class ReservationService implements IReservationService {
 
         Reservation saved = reservationRepository.save(reservation);
         historyService.record(saved, ReservationEvent.CREATED, user);
+        // Correo de confirmacion: se envia despues del commit (ReservationEmailListener)
+        eventPublisher.publishEvent(new ReservationCreatedEvent(mapper.toBookingEmail(saved)));
         return mapper.toDto(saved);
     }
 
