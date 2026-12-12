@@ -13,10 +13,13 @@ Plan de implementación del sprint. Documento de diseño, sin código.
 | 2 · Bloque A | ✅ 2026-10-25 | Anfitrión: `users.userHost`, FK `hotels.hotUserSec`, `GET /api/reservations/incoming`, confirmar por admin o anfitrión (`1019`, `1020`). 40/40 tests |
 | Extra | ✅ 2026-11-01 | Calendario público `GET /api/hotel/{hotSec}/unavailable-dates` (días sin unidades libres). 54/54 tests |
 | 2 · Bloque B | ✅ 2026-11-16 | Regla 6: cruce de fechas al crear (`409/1011`) + `SELECT … FOR UPDATE` sobre la unidad contra la doble reserva simultánea. 77/77 tests |
-| 3 | ⏳ siguiente | Unidad automática para tipos de una sola unidad |
-| 4 | ⬜ | Búsqueda por disponibilidad |
+| 3 | ✅ 2026-12-01 | Unidad automática: `HotelService.save` crea siempre una (`newDefaultUnit`). Se hizo en Sprint III · Fase 4 |
+| 4 | ⏳ siguiente | Búsqueda por disponibilidad |
 | 5 | ⏳ parcial | ✅ 2026-11-16 `GET /api/hotel-unit/hotel/{hotSec}/available?checkIn&checkOut` (público, lo usa el `BookingCard`). Falta: precio "desde $X" en las cards de búsqueda |
-| 6 | ⬜ | Frontend (SweetNestUI) |
+| 6 | ✅ 2026-12-08 | Frontend (SweetNestUI): flujo de reserva completo (commit del front `c6c76bd`) |
+| Extra | ✅ 2026-12-08 | Datos opcionales (`arrivalTime`, `comments`) y `GET /api/reservations/{id}` |
+| Extra | ✅ 2026-12-08 | Historial `reservation_history` y `GET /api/reservations/{id}/history` |
+| Extra | ✅ 2026-12-09 | Correo de confirmación al reservar → plan aparte [`correo-reserva.md`](correo-reserva.md) |
 | 7 | ⬜ | Datos seed, pruebas y docs |
 
 Pendientes sueltos: desasignar anfitrión (`hostId` vacío en update); documentar en `API.md`

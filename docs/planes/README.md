@@ -11,14 +11,14 @@ Frontend: `../SweetNestUI/SweetNestUI/docs/planes/README.md`.
 
 Al terminar un plan: `git mv` a `completados/`, actualizar esta tabla y anotar en `docs/BITACORA.md`.
 
-## Índice (actualizado 2026-11-16)
+## Índice (actualizado 2026-12-09)
 
 ### En curso
 | Plan | Qué falta |
 |---|---|
-| [`reservas.md`](en-curso/reservas.md) | 2B ✅ y unidades libres de la Fase 5 ✅ (2026-11-16). **Fase 3** (unidad automática para tipos de una sola unidad) ← siguiente; fases 4, 6 y 7 |
-| [`politicas-producto.md`](en-curso/politicas-producto.md) | HU #26: commit + prueba con el frontend |
-| [`resenas.md`](en-curso/resenas.md) | HU #28: commit + prueba con el frontend |
+| [`reservas.md`](en-curso/reservas.md) | Fases 1-3 y 6 ✅, más datos opcionales, historial y correo. **Fase 4** (búsqueda por disponibilidad) ← siguiente; falta el resto de la 5 (precio "desde") y la 7 |
+| [`politicas-producto.md`](en-curso/politicas-producto.md) | HU #26: prueba de punta a punta con el frontend (commit ✅ `f4703ca`) |
+| [`resenas.md`](en-curso/resenas.md) | HU #28: prueba de punta a punta con el frontend (commit ✅ `f4703ca`) |
 | [`correo-reserva.md`](en-curso/correo-reserva.md) | Correo de confirmación de reserva: prueba manual con SMTP real + commit |
 
 ### Pendientes

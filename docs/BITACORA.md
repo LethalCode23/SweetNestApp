@@ -558,3 +558,19 @@ Plan: `docs/planes/completados/favoritos.md`.
     admin en el seed).
 - Frontend: la página de confirmación avisa que se envió el correo. `API.md` actualizado.
 - Plan: `docs/planes/en-curso/correo-reserva.md`. Falta probar con un SMTP real.
+
+---
+
+## 2026-12-09: Entrega final, README según la guía de DH y secretos fuera del código
+
+- **Variables de entorno** (`application.properties`, `.env.example` nuevo, `.env` en `.gitignore`):
+  - `JWT_SECRET` (`app.jwt.secret`, leído en `JwtService` con `@Value`; antes era constante);
+  - `MAIL_USERNAME` y `MAIL_PASSWORD`;
+  - `FRONTEND_URL`;
+  - `CORS_ORIGINS`.
+  - Todas tienen un valor por defecto para desarrollo. Sin credenciales SMTP la app arranca, pero los correos no salen.
+- **Seed:** el admin vuelve a ser `admin@sweetnest.com` / `Admin123` (`DataInitializer`). Se arreglan los 6 tests que
+  fallaban desde `830c611`. Total **239/239**.
+- **README reescrito** con la estructura de la guía: tecnologías, instalación, BD, variables, endpoints con Auth,
+  diagrama, testing, deploy (solo local) y decisiones técnicas.
+- **Diagrama de BD:** `docs/DIAGRAMA_BD.md` (Mermaid) + `docs/diagrama-bd.dbml` (dbdiagram.io).

@@ -27,6 +27,8 @@
 - [16. Datos de inicialización / Seed Data](#16-datos-de-inicialización--seed-data)
 - [17. Reservas y anfitriones — `/api/reservations`](#17-reservas-y-anfitriones--apireservations)
 - [18. Favoritos / Favorites — `/api/favorites`](#18-favoritos--favorites--apifavorites)
+- [19. Valoraciones / Reviews — `/api/reviews` (HU #28)](#19-valoraciones--reviews--apireviews-hu-28)
+- [20. Contacto / Contact — `/api/contact`](#20-contacto--contact--apicontact)
 - [Resumen general / Summary](#resumen-general--summary)
 
 ---
@@ -1690,7 +1692,16 @@ curl -X DELETE "http://localhost:8080/api/users/1" \
 
 ## 15. EmailController — `/api/emails`
 
-Envío de correos electrónicos (HTML vía Gmail SMTP). / Email sending (HTML via Gmail SMTP). Requiere autenticación.
+Envío de correos electrónicos (HTML vía Gmail SMTP). / Email sending (HTML via Gmail SMTP). **Solo admin**
+(`/api/emails/**` → `hasAuthority(Administrador)`; otro usuario → `403/1018`).
+
+**Correos automáticos / Automatic emails:** además de este endpoint manual, el backend manda solo:
+
+- **Bienvenida al registrarse** (`POST /api/auth/register` → `UserService` → `IEmailService.sendRegistrationConfirmation`).
+- **Confirmación de reserva** (`POST /api/reservations` → después del commit → `IEmailService.sendBookingConfirmation`).
+  El detalle está en [§17 · correo de confirmación](#post-apireservations-correo-de-confirmación-hu-correo-de-reserva).
+
+Los dos son `@Async`: un fallo de SMTP queda en el log y no cambia la respuesta del endpoint que los disparó.
 
 > Nota: el envío depende del SMTP configurado en `application.properties`. Si las credenciales de Gmail no son válidas, el endpoint responde `500`. / The send depends on the SMTP configured in `application.properties`. If the Gmail credentials are not valid, the endpoint responds `500`.
 
@@ -1790,12 +1801,16 @@ Usuarios por defecto / Default users:
 
 | Método | Ruta | Acceso / Access | Uso / Use |
 | --- | --- | --- | --- |
+| POST | `/api/reservations` | Sesión | Crear reserva (usuario del token). Envía el correo de confirmación |
+| GET | `/api/reservations/me` | Sesión | Mis reservas (`status`, `page`, `size` opcionales) |
+| GET | `/api/reservations` | Admin | Todas las reservas (`status`, `page`, `size` opcionales) |
 | GET | `/api/reservations/incoming` | Sesión | Bandeja del anfitrión: reservas de **sus** hoteles |
 | GET | `/api/reservations/{id}` | Dueño, anfitrión del hotel o admin | Una reserva (página de confirmación) |
 | GET | `/api/reservations/{id}/history` | Dueño, anfitrión del hotel o admin | Bitácora de eventos de la reserva |
 | PUT | `/api/users/{userSec}` | Admin (campo `host`) | Marcar (`"S"`) o desmarcar (`"N"`) anfitrión |
 | PUT | `/api/hotel/update/{id}` | Admin | Asignar anfitrión con `hostId` |
 | PATCH | `/api/reservations/{id}/confirm` | Admin **o anfitrión del hotel** | `PENDING` → `CONFIRMED` (antes: solo admin) |
+| PATCH | `/api/reservations/{id}/cancel` | Dueño de la reserva o admin | Cancelar (`CANCELLED`) |
 
 ### `GET /api/reservations/incoming`
 
@@ -2021,6 +2036,26 @@ Poblado, Costa Caribe y Hostal Andino. `viajera@` también tiene una estadía te
 
 ---
 
+## 20. Contacto / Contact — `/api/contact`
+
+**Público** (sin token). Devuelve los datos de soporte de `app.contact.*` en `application.properties`. El frontend los
+usa para el botón de WhatsApp, y el correo de reserva para el contacto de respaldo. Se pueden cambiar sin recompilar.
+
+| Campo | Origen | Nota |
+| --- | --- | --- |
+| `whatsappNumber` | `app.contact.whatsapp` | Solo dígitos (E.164 sin `+`); si no es válido → `null` |
+| `displayName` | `app.contact.name` | Default `SweetNest` |
+| `hours` | `app.contact.hours` | Vacío → `null` |
+| `email` | `app.contact.email` | Vacío → `null` |
+
+```bash
+curl -s http://localhost:8080/api/contact
+# {"success":true,"message":"Datos de contacto obtenidos correctamente","code":0,
+#  "data":{"whatsappNumber":"573001234567","displayName":"SweetNest","hours":"Lun a Vie, 8am a 8pm","email":"info@sweetnest.com"}}
+```
+
+---
+
 ## Resumen general / Summary
 
 | Controlador / Controller | Base | Métodos |
@@ -2038,7 +2073,11 @@ Poblado, Costa Caribe y Hostal Andino. `viajera@` también tiene una estadía te
 | PermissionProfilesModulePerController | `/api/PermissionProModPer` | PATCH `/{profileId}/modules/{moduleId}/submodules/{subModuleId}/actions/{code}` |
 | ProfileController | `/api/profile` | POST `/save`, PUT `/{id}`, GET `/{id}`, GET `/all`, DELETE `/{id}` |
 | RbacController | `/api/profiles` | GET `/{profileId}/modules`, PATCH `/{profileId}/modules/{moduleId}/entry-allowed` |
-| ReservationController | `/api/reservations` | POST `/`, GET `/me`, GET `/incoming`, GET `/`, PATCH `/{id}/confirm`, PATCH `/{id}/cancel` |
+| ReservationController | `/api/reservations` | POST `/`, GET `/me`, GET `/incoming`, GET `/`, GET `/{id}`, GET `/{id}/history`, PATCH `/{id}/confirm`, PATCH `/{id}/cancel` |
+| HotelTypeController | `/api/hotel-types` | GET `/`, GET `/actives`, GET `/{id}`, POST `/`, PUT `/{id}`, DELETE `/{id}` |
+| HotelUnitController | `/api/hotel-unit` | GET `/hotel/{hotSec}`, GET `/hotel/{hotSec}/available`, GET `/{id}`, POST `/`, PUT `/{id}`, DELETE `/{id}` |
+| ReviewController | `/api/reviews` | GET `/hotel/{hotSec}`, GET `/hotel/{hotSec}/mine`, PUT `/hotel/{hotSec}` |
+| ContactController | `/api/contact` | GET `/` |
 | FavoriteController | `/api/favorites` | GET `/`, GET `/ids`, PUT `/{hotSec}`, DELETE `/{hotSec}` |
 | UserController | `/api/users` | GET `/all`, GET `/{userSec}`, GET `/findByEmail/{email}`, PUT `/{userSec}`, DELETE `/{userSec}` |
 | EmailController | `/api/emails` | POST `/send-simple-email` |

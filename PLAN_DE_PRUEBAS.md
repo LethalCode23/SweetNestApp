@@ -7,7 +7,7 @@
 
 Este documento define y ejecuta las pruebas manuales del backend Spring Boot. Complementa:
 
-- [API.md](./API.md) — documentación de los 53 endpoints con ejemplos cURL.
+- [API.md](./API.md) — documentación de todos los endpoints con ejemplos cURL (ver su "Resumen general").
 - [README.md](./README.md) — plan de pruebas de UI/integración del Sprint 1 (TC-01 a TC-04).
 
 **Credenciales del entorno (datos semilla):**
@@ -111,11 +111,30 @@ Este documento define y ejecuta las pruebas manuales del backend Spring Boot. Co
 | TC-BE-26 | Listar usuarios (`GET /all`) | `200 OK` con lista | ✅ Pass |
 | TC-BE-27 | Buscar usuario por email (`findByEmail/admin%40sweetnest.com`) | `200 OK` con perfil | ✅ Pass |
 
+### 3.9 Reservas, favoritos, reseñas y correo de reserva (agregado 2026-12-09)
+
+Estas HU ya tienen **tests automáticos** (`mvnw.cmd test`). Los casos de abajo son la verificación **manual** de punta a
+punta. Se marcan **⬜ Pendiente** hasta ejecutarlos. El correo exige SMTP real en `spring.mail.username/password`.
+
+| ID | Caso de prueba | Resultado esperado | Test automático | Estado |
+| --- | --- | --- | --- | --- |
+| TC-BE-28 | Crear reserva en hotel con confirmación inmediata (`POST /api/reservations`) | `201`, `status: CONFIRMED` | `ReservasPhase1AcceptanceTests` | ⬜ Pendiente |
+| TC-BE-29 | Crear reserva con fechas cruzadas en la misma unidad | `409/1011` | `ReservasPhase2BAcceptanceTests` | ⬜ Pendiente |
+| TC-BE-30 | Anfitrión confirma una reserva `PENDING` de su hotel (`PATCH /{id}/confirm`) | `200`, `CONFIRMED` | `HotelUnitsAndConfirmationTests` | ⬜ Pendiente |
+| TC-BE-31 | Ver historial de una reserva (`GET /{id}/history`) | `200` con evento `CREATED` | `ReservationHistoryTests` | ⬜ Pendiente |
+| TC-BE-32 | Al crear la reserva llega el correo de confirmación al email del registro | Correo con hotel, fechas, n.º y fecha de reserva, contacto del anfitrión | `ReservationEmailTests` | ⬜ Pendiente |
+| TC-BE-33 | Reserva en hotel con `hotConfirmReq='S'` | Asunto "Reserva recibida (pendiente de confirmación)" | `ReservationEmailTests` | ⬜ Pendiente |
+| TC-BE-34 | Reserva en hotel sin anfitrión | El correo muestra el contacto de SweetNest (`app.contact.*`) | `ReservationEmailTests` | ⬜ Pendiente |
+| TC-BE-35 | Crear reserva con SMTP inválido | Igual `201`; el error solo queda en el log | — | ⬜ Pendiente |
+| TC-BE-36 | El correo se ve bien en Gmail de escritorio y de celular | Diseño legible y apilado en celular; links funcionan | — | ⬜ Pendiente |
+| TC-BE-37 | Agregar y quitar favorito (`PUT`/`DELETE /api/favorites/{hotSec}`) | `200`, idempotente | `FavoritesAcceptanceTests` | ⬜ Pendiente |
+| TC-BE-38 | Valorar hotel sin estadía terminada (`PUT /api/reviews/hotel/{hotSec}`) | `403/1021` | `ReviewsAcceptanceTests` | ⬜ Pendiente |
+
 ## 4. Resumen de resultados
 
 | Métrica | Valor |
 | --- | --- |
-| Total de casos ejecutados | 27 |
+| Total de casos ejecutados | 27 (10/10/2026) · 11 nuevos pendientes de ejecutar (TC-BE-28 a 38) |
 | Pass ✅ | 25 |
 | Fail ❌ | 2 (anomalías TC-BE-04 y TC-BE-13) |
 | Cobertura de módulos | Auth, Autorización, CRUD, Hoteles, Imágenes, RBAC, Email, Users |
@@ -131,8 +150,11 @@ Ambas anomalías son mejoras de validación en el servidor, no bloquean los fluj
 ### Casos pendientes
 
 - Upload de imagen con token válido y archivo real (TC-BE-19 fue solo la variante sin token).
-- Errores SMTP: no se forzó un fallo de envío (el SMTP del entorno funcionó en TC-BE-24).
+- Errores SMTP: no se forzó un fallo de envío (el SMTP del entorno funcionó en TC-BE-24). Lo cubre TC-BE-35.
+- TC-BE-28 a TC-BE-38 (sección 3.9): pendientes de ejecución manual.
 
 ## 5. Conclusión
 
 El backend cubre correctamente los flujos principales: autenticación JWT, autorización (403 sin token), CRUD sobre maestras, búsqueda y detalle de hoteles (incluidos endpoints públicos), permisos RBAC y envío de correos. Se detectaron **2 anomalías de validación** (email duplicado y `catName` obligatorio) recomendadas para corregir en un siguiente sprint.
+
+**Actualización 2026-12-09:** se agregaron los casos de reservas, favoritos, reseñas y correo de confirmación de reserva (sección 3.9). Tienen tests automáticos en verde y quedan pendientes de verificación manual.

@@ -5,6 +5,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import java.security.Key;
@@ -16,7 +17,9 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY = "8392332944aa41a7e27af750f30cde05aa39ca27fee1f6fa6a370576c4d4e2a8";
+    /** Clave HMAC en Base64 (256 bits). Viene de JWT_SECRET; el valor por defecto es solo para desarrollo. */
+    @Value("${app.jwt.secret}")
+    private String secretKey;
 
     public String extractUserName(String token) {
         return extractClaim(token, Claims::getSubject);
@@ -65,7 +68,7 @@ public class JwtService {
 
     private Key getSignInKey() {
 
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 }

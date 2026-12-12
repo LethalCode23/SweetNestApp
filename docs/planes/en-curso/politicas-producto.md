@@ -8,7 +8,7 @@ Plan del frontend: `../SweetNestUI/SweetNestUI/docs/planes/en-curso/politicas-pr
 |---|---|---|
 | 1 | ✅ 2026-11-12 | Tabla `hotel_policies`, políticas en `findDetailById`, seed de 6 por hotel |
 | 2 | ✅ 2026-11-12 | Edición con el hotel (`HotelDto.policies`, `replacePolicies`), `HotelPoliciesTests`. 65/65 |
-| 3 | ⏳ | Commit + revisión de punta a punta con el frontend |
+| 3 | ⏳ | Revisión de punta a punta con el frontend (commit ✅ `f4703ca`) |
 
 Detalle → `docs/BITACORA.md` (2026-11-12).
 

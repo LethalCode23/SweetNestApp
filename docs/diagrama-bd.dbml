@@ -1,0 +1,214 @@
+// SweetNest: modelo de datos (H2 en memoria, generado por JPA desde las entidades de com.dh.demo.entity)
+// Pegar en https://dbdiagram.io para ver o exportar el diagrama (PNG/PDF) a docs/diagrama-bd.png
+// Convención: prefijo de 3 letras por tabla en las columnas (hotSec, resSec…). Banderas 'S'/'N' y estados 'A'/'I' como char.
+
+Project SweetNest {
+  database_type: 'H2'
+  Note: 'API de reservas de alojamiento. DH - Certified Professional Developer, Proyecto Final.'
+}
+
+// ─────────────── Ubicación ───────────────
+Table pais {
+  paiSec integer [pk, increment]
+  paiName varchar
+  paiState char
+}
+
+Table department {
+  depSec integer [pk, increment]
+  depName varchar
+  depPaiSec integer [not null, ref: > pais.paiSec]
+  depState char
+}
+
+Table city {
+  citSec integer [pk, increment]
+  citName varchar
+  citDepSec integer [not null, ref: > department.depSec]
+  citState char
+}
+
+// ─────────────── Usuarios y seguridad (RBAC) ───────────────
+Table profile {
+  id bigint [pk, increment]
+  name varchar [not null]
+  state char
+  is_default char [not null]
+  has_control_access char
+}
+
+Table users {
+  userSec bigint [pk, increment]
+  userEmail varchar [unique, not null]
+  userFirstName varchar
+  userLastName varchar
+  userPass varchar [note: 'BCrypt']
+  profile_id bigint [not null, ref: > profile.id]
+  userHost char [not null, note: "'S' = puede ser anfitrión"]
+}
+
+Table modules {
+  id bigint [pk, increment]
+  name varchar [not null]
+  url varchar
+  description varchar
+  state char
+}
+
+Table submodules {
+  id bigint [pk, increment]
+  module_id bigint [not null, ref: > modules.id]
+  name varchar(50) [not null]
+  description varchar(255)
+  url varchar(100) [not null]
+  state char [not null]
+}
+
+Table permission_profiles {
+  profile_id bigint [ref: > profile.id]
+  module_id bigint [ref: > modules.id]
+  entry_allowed char
+  indexes { (profile_id, module_id) [pk] }
+}
+
+Table permission_profiles_module {
+  profile_id bigint
+  module_id bigint
+  submodule_id bigint [ref: > submodules.id]
+  indexes { (profile_id, module_id, submodule_id) [pk] }
+}
+Ref: permission_profiles_module.(profile_id, module_id) > permission_profiles.(profile_id, module_id)
+
+Table permission_profiles_module_per {
+  profile_id bigint
+  module_id bigint
+  submodule_id bigint
+  code char [note: 'R / C / U / D']
+  action_name varchar
+  action_description varchar
+  check_allowed char
+  indexes { (profile_id, module_id, submodule_id, code) [pk] }
+}
+Ref: permission_profiles_module_per.(profile_id, module_id, submodule_id) > permission_profiles_module.(profile_id, module_id, submodule_id)
+
+// ─────────────── Catálogo de alojamientos ───────────────
+Table hotel_types {
+  typSec integer [pk, increment]
+  typName varchar [not null]
+  typMultiUnit char [not null, note: "'S' = varias unidades"]
+  typState char
+}
+
+Table Category {
+  CatSec integer [pk, increment]
+  CatName varchar
+  CatEst char
+}
+
+Table Feature {
+  FeaSec integer [pk, increment]
+  FeaName varchar
+  FeaIcon varchar
+  FeaEst char
+}
+
+Table hotel {
+  hotSec integer [pk, increment]
+  hotName varchar
+  hotDescription varchar
+  hotAddress varchar
+  hotCost integer [note: 'precio base; filtro de precio']
+  hotCitSec integer [not null, ref: > city.citSec]
+  hotTypSec integer [not null, ref: > hotel_types.typSec]
+  hotUserSec bigint [ref: > users.userSec, note: 'anfitrión (nullable)']
+  hotConfirmReq char [note: "'S' = la reserva nace PENDING"]
+  hotState char
+  hotRatingAvg double [note: 'copia desnormalizada de reviews']
+  hotRatingCount integer
+}
+
+Table hotel_category {
+  hotSec_fk integer [ref: > hotel.hotSec]
+  CatSec_fk integer [ref: > Category.CatSec]
+}
+
+Table hotel_feature {
+  hotSec_fk integer [ref: > hotel.hotSec]
+  FeaSec_fk integer [ref: > Feature.FeaSec]
+}
+
+Table hotelImages {
+  hotImgSec integer [pk, increment]
+  hotImgHotSec integer [not null, ref: > hotel.hotSec]
+  hotImgUrl varchar
+  hotImgPri integer
+}
+
+Table hotel_policies {
+  polSec integer [pk, increment]
+  polHotSec integer [not null, ref: > hotel.hotSec]
+  polTitle varchar [not null]
+  polDescription varchar(1000) [not null]
+  polOrder integer
+}
+
+Table hotel_units {
+  uniSec integer [pk, increment]
+  uniHotSec integer [not null, ref: > hotel.hotSec]
+  uniName varchar [not null]
+  uniCapacity integer [not null]
+  uniPrice integer [not null, note: 'precio por noche']
+  uniState char
+}
+
+// ─────────────── Reservas e interacción ───────────────
+Table reservations {
+  resSec integer [pk, increment]
+  resUserSec bigint [not null, ref: > users.userSec]
+  resUniSec integer [not null, ref: > hotel_units.uniSec]
+  resCheckIn date [not null]
+  resCheckOut date [not null]
+  resGuests integer [not null]
+  resPrice integer [not null, note: 'precio por noche congelado']
+  resTotal integer [not null]
+  resStatus varchar [not null, note: 'PENDING / CONFIRMED / CANCELLED / COMPLETED']
+  resCreatedAt timestamp
+  resArrivalTime time
+  resComments varchar(500)
+}
+
+Table reservation_history {
+  rhiSec integer [pk, increment]
+  rhiResSec integer [not null, ref: > reservations.resSec]
+  rhiEvent varchar(20) [not null, note: 'CREATED / CONFIRMED / CANCELLED / COMPLETED']
+  rhiStatus varchar(20) [not null]
+  rhiActorSec bigint
+  rhiActorName varchar(120)
+  rhiActorRole varchar(20) [not null, note: 'GUEST / HOST / ADMIN / SYSTEM']
+  rhiAt timestamp [not null]
+  rhiHotName varchar
+  rhiUnitName varchar
+  rhiCheckIn date
+  rhiCheckOut date
+  rhiGuests integer
+  rhiTotal integer
+}
+
+Table favorites {
+  favSec integer [pk, increment]
+  favUserSec bigint [not null, ref: > users.userSec]
+  favHotSec integer [not null, ref: > hotel.hotSec]
+  favCreatedAt timestamp
+  indexes { (favUserSec, favHotSec) [unique, name: 'uk_fav_user_hotel'] }
+}
+
+Table reviews {
+  revSec integer [pk, increment]
+  revUserSec bigint [not null, ref: > users.userSec]
+  revHotSec integer [not null, ref: > hotel.hotSec]
+  revStars integer [not null]
+  revComment varchar(1000)
+  revCreatedAt timestamp
+  revUpdatedAt timestamp
+  indexes { (revUserSec, revHotSec) [unique, name: 'uk_rev_user_hotel'] }
+}

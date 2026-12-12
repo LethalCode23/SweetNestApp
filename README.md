@@ -1,146 +1,321 @@
-# SweetNest - Hotel Booking System (Backend)
+# 🏨 SweetNest: API de reservas de alojamiento
 
 ![Logo SweetNest](https://raw.githubusercontent.com/LethalCode23/SweetNestUI/main/src/assets/SweetNestLogo.ico)
 
-Backend REST para **SweetNest**, un sistema de reservas de alojamiento. API en Spring Boot con autenticación JWT, gestión de hoteles (imágenes, categorías, características), maestras geográficas (países, departamentos, ciudades) y control de acceso basado en roles (RBAC).
+Backend REST de **SweetNest**, una plataforma para buscar alojamientos por destino y fechas, reservarlos y gestionarlos.
+Los huéspedes reservan y reciben la confirmación por correo, los anfitriones confirman las reservas de sus hoteles y
+el administrador gestiona el catálogo y los permisos.
 
-## Acerca del proyecto
+> Frontend (React): [LethalCode23/SweetNestUI](https://github.com/LethalCode23/SweetNestUI)
+> Proyecto Final: Certified Professional Developer (Digital House).
 
-SweetNest es una herramienta que optimiza y agiliza el proceso de reservas para alojamiento con su interfaz intuitiva, donde el usuario podrá navegar en búsqueda de las mejores opciones para alojarse en su destino. Permite conectar a los usuarios con las mejores ofertas de alojamiento que están disponibles actualmente.
+---
 
-La solución consiste en una aplicación web de arquitectura cliente-servidor. El alcance funcional de la primera etapa (Sprint 1) incluye:
+## 📑 Contenido
 
-- **Interfaz intuitiva:** layout responsivo con encabezado fijo (sticky header) que facilita la navegación constante y el acceso a las funciones de usuario.
-- **Gestión de inventario:** módulo administrativo para el registro de productos/habitaciones, con validaciones de servidor para evitar nombres duplicados y asegurar la integridad de la base de datos.
-- **Catálogo inteligente:** motor de visualización en el home que muestra hasta 10 productos de forma aleatoria y sin repeticiones, organizados en una cuadrícula de 2 columnas por 5 filas.
-- **Detalle de producto:** sistema de rutas dinámicas para visualizar la información específica, descripción e imágenes de cada alojamiento seleccionado.
+- [🛠️ Tecnologías](#️-tecnologías)
+- [📦 Instalación local](#-instalación-local)
+- [⚙️ Configuración del backend](#️-configuración-del-backend)
+- [🔌 Endpoints principales](#-endpoints-principales)
+- [🗄️ Diagrama de base de datos](#️-diagrama-de-base-de-datos)
+- [🧪 Testing](#-testing)
+- [🚀 Deploy](#-deploy)
+- [💡 Decisiones técnicas](#-decisiones-técnicas)
+- [📁 Estructura del proyecto](#-estructura-del-proyecto)
 
-### Propuesta de valor técnica
+---
 
-- **Escalabilidad:** separación de responsabilidades con arquitectura cliente-servidor, lo que facilita las actualizaciones futuras del frontend o del backend.
-- **Código limpio:** componentes modulares para facilitar el mantenimiento a largo plazo.
-- **Persistencia robusta:** manejo de transacciones seguras y validaciones, tanto en la capa del cliente como en la del servicio.
+## 🛠️ Tecnologías
 
-## Stack tecnológico
+| Tecnología | Versión | Uso |
+| --- | --- | --- |
+| Java | 17 | Lenguaje |
+| Spring Boot | 4.0.2 | Web, Data JPA, Security, Validation, Mail |
+| JJWT | 0.11.5 | Autenticación con tokens JWT |
+| H2 Database | (gestionada por Spring Boot) | Base de datos en memoria |
+| Lombok | 1.18.34 | Menos código repetitivo en entidades y DTOs |
+| springdoc-openapi | 2.6.0 | Swagger UI / OpenAPI |
+| JUnit 5 + Mockito + MockMvc | (spring-boot-starter-test) | Tests |
+| Maven Wrapper | incluido (`mvnw`) | Build, no hace falta instalar Maven |
 
-| Capa | Tecnología |
-| --- | --- |
-| Lenguaje | Java 17 |
-| Framework | Spring Boot 4 (Web, Data JPA, Security, Validation, Mail) |
-| Autenticación | JWT (jjwt) |
-| Base de datos | H2 en memoria (`SweetNestDB`) |
-| Documentación API | SpringDoc OpenAPI — Swagger UI |
-| Build | Maven Wrapper (`mvnw`) |
-| Frontend | React + JavaScript + Vite → repositorio [SweetNestUI](https://github.com/LethalCode23/SweetNestUI) |
+**Frontend** (repo aparte): React 19 · Vite 7 · MUI 7 · axios. Ver [SweetNestUI](https://github.com/LethalCode23/SweetNestUI).
 
-## Requisitos previos
+---
 
-- **Java 17 o superior** — verifica con `java -version`
-- **Git**
-- No se requiere base de datos externa ni variables de entorno para arrancar (la BD H2 se crea y se puebla en memoria al iniciar)
+## 📦 Instalación local
 
-## Guía de instalación y ejecución
+### Requisitos previos
 
-1. **Clonar el repositorio:**
+- **JDK 17 o superior**: verificar con `java -version`.
+- **Git**.
+- No hace falta instalar una base de datos ni Maven.
+
+### Pasos
+
+1. **Clonar el repositorio**
 
    ```bash
    git clone https://github.com/LethalCode23/SweetNestApp.git
    cd SweetNestApp
    ```
 
-2. **Ejecutar el backend:**
+2. **(Opcional) Configurar las variables de entorno.** Ver [Variables de entorno](#variables-de-entorno). Sin
+   configurar nada, la app arranca igual; solo no envía correos.
+
+3. **Levantar el backend**
 
    ```bash
    # Windows
-   ./mvnw.cmd spring-boot:run
+   mvnw.cmd spring-boot:run
 
    # macOS / Linux
    ./mvnw spring-boot:run
    ```
 
-3. **Verificar que esté corriendo:** abre Swagger UI en <http://localhost:8080/swagger-ui.html>
+   > Si `java -version` muestra una versión menor a 17, apunta `JAVA_HOME` a un JDK 17+ antes de ejecutar.
 
-El servidor queda disponible en `http://localhost:8080`. Al arrancar, la clase `DataInitializer` puebla la base de datos con datos semilla (maestras y usuarios de prueba).
+4. **Verificar que está corriendo:** abrir Swagger UI en <http://localhost:8080/swagger-ui.html>.
 
-### Datos de acceso (usuarios seed)
+5. **Levantar el frontend** siguiendo el README de [SweetNestUI](https://github.com/LethalCode23/SweetNestUI). Corre en
+   <http://localhost:5173>, que es el origen que acepta el CORS del backend.
+
+---
+
+## ⚙️ Configuración del backend
+
+### Base de datos
+
+Se usa **H2 en memoria** con el nombre **`SweetNestDB`**:
+
+```properties
+spring.datasource.url=jdbc:h2:mem:SweetNestDB
+spring.jpa.hibernate.ddl-auto=create-drop
+```
+
+- **No hay que ejecutar `CREATE DATABASE`:** la base se crea sola al arrancar y JPA genera las tablas desde las
+  entidades. Al apagar la app se borra (`create-drop`), así que cada arranque empieza limpio.
+- **Consola H2:** <http://localhost:8080/h2-console>. Usar JDBC URL `jdbc:h2:mem:SweetNestDB`, usuario `sa` y
+  contraseña `sa`.
+
+### Datos iniciales
+
+Al arrancar, `config/DataInitializer.java` carga la base con estos datos:
+
+- perfiles, módulos y permisos (RBAC);
+- países, departamentos y ciudades;
+- tipos de alojamiento, categorías y características;
+- hoteles con imágenes, políticas y unidades;
+- reservas de ejemplo con su historial, favoritos y reseñas.
+
+**Usuarios de prueba:**
 
 | Email | Contraseña | Perfil |
 | --- | --- | --- |
 | `admin@sweetnest.com` | `Admin123` | Administrador |
-| `usuario@sweetnest.com` | `Usuario123` | Usuario |
+| `usuario@sweetnest.com` | `Usuario123` | Usuario (huésped) |
+| `anfitrion@sweetnest.com` | `Anfitrion123` | Usuario anfitrión de hoteles |
+| `viajera@sweetnest.com` | `Usuario123` | Usuario con estadías pasadas y reseñas |
 
-### Consola H2
+### Variables de entorno
 
-- URL: <http://localhost:8080/h2-console>
-- JDBC URL: `jdbc:h2:mem:SweetNestDB`
-- Usuario: `sa` — Contraseña: `sa`
+Las credenciales y URLs se leen de variables de entorno. Todas tienen un valor por defecto para desarrollo local.
+La plantilla con valores ficticios está en **[`.env.example`](./.env.example)**.
 
-### Notas
+| Variable | Para qué sirve | Valor por defecto |
+| --- | --- | --- |
+| `JWT_SECRET` | Clave para firmar los JWT (Base64, 256 bits). Generar con `openssl rand -base64 32` | Clave de desarrollo: **cambiar fuera de local** |
+| `MAIL_USERNAME` | Cuenta de Gmail que envía los correos (registro y confirmación de reserva) | vacío (no se envían correos) |
+| `MAIL_PASSWORD` | [Contraseña de aplicación](https://myaccount.google.com/apppasswords) de esa cuenta | vacío |
+| `FRONTEND_URL` | URL del frontend para los links de los correos | `http://localhost:5173` |
+| `CORS_ORIGINS` | Origen permitido por CORS (la URL del frontend) | `http://localhost:5173` |
 
-- **CORS:** el backend solo acepta peticiones desde `http://localhost:5173` (el puerto del frontend Vite en desarrollo).
-- **⚠️ Credenciales SMTP:** el envío de correos usa Gmail SMTP con credenciales hardcodeadas en `src/main/resources/application.properties`. Se recomienda moverlas a variables de entorno antes de cualquier despliegue fuera de desarrollo.
+Spring Boot no lee el archivo `.env` automáticamente. Hay que exportar las variables en la misma terminal antes de
+arrancar:
 
-## Documentación de la API
-
-- **[API.md](./API.md)** — los 53 endpoints documentados con ejemplos de respuesta y **cURL** para probar cada uno (incluye el flujo completo de login JWT).
-- **Swagger UI** (interfaz interactiva): <http://localhost:8080/swagger-ui.html>
-- **Spec OpenAPI** (JSON): <http://localhost:8080/v3/api-docs>
-
-## Estructura del proyecto
-
+```powershell
+# Windows (PowerShell)
+$env:MAIL_USERNAME="tu-correo@gmail.com"
+$env:MAIL_PASSWORD="abcd efgh ijkl mnop"
+$env:JWT_SECRET="pega-aqui-una-clave-base64"
+.\mvnw.cmd spring-boot:run
 ```
+
+```bash
+# macOS / Linux
+export MAIL_USERNAME="tu-correo@gmail.com"
+export MAIL_PASSWORD="abcd efgh ijkl mnop"
+export JWT_SECRET="pega-aqui-una-clave-base64"
+./mvnw spring-boot:run
+```
+
+En IntelliJ o VS Code también se pueden cargar en la configuración de ejecución (*Environment variables*).
+
+> ⚠️ Nunca subas tu `.env` ni credenciales reales: `.env` está en `.gitignore`.
+
+---
+
+## 🔌 Endpoints principales
+
+**Auth:** ❌ público · ✅ requiere sesión (JWT) · 🔒 solo administrador.
+El token se obtiene en `POST /api/auth/login` y se envía como `Authorization: Bearer <token>`.
+
+### Autenticación
+
+| Método | Endpoint | Descripción | Auth |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | Registro de usuario (envía un correo de bienvenida) | ❌ |
+| POST | `/api/auth/login` | Login, devuelve el JWT | ❌ |
+
+### Hoteles (búsqueda y detalle)
+
+| Método | Endpoint | Descripción | Auth |
+| --- | --- | --- | --- |
+| GET | `/api/hotel/findByHotel` | Búsqueda paginada por destino, fechas, categoría y precio | ❌ |
+| GET | `/api/hotel/findDetailById/{id}` | Detalle: imágenes, características, políticas, ubicación y valoración | ❌ |
+| GET | `/api/hotel/suggestions?q=` | Autocompletado de destino (ciudades y hoteles) | ❌ |
+| GET | `/api/hotel/{hotSec}/unavailable-dates` | Días sin unidades libres (calendario) | ❌ |
+| GET | `/api/hotel-unit/hotel/{hotSec}/available` | Unidades libres en un rango de fechas | ❌ |
+| GET | `/api/hotel-types/actives` | Tipos de alojamiento activos | ❌ |
+| POST / PUT / DELETE | `/api/hotel/save` · `/update/{id}` · `/delete/{id}` | Gestión de hoteles | 🔒 |
+| POST / PUT / DELETE | `/api/hotel-unit` · `/api/hotel-types` | Gestión de unidades y tipos | 🔒 |
+
+### Reservas
+
+| Método | Endpoint | Descripción | Auth |
+| --- | --- | --- | --- |
+| POST | `/api/reservations` | Crear una reserva y enviar el **correo de confirmación** | ✅ |
+| GET | `/api/reservations/me` | Mis reservas | ✅ |
+| GET | `/api/reservations/{id}` | Detalle (dueño, anfitrión o admin) | ✅ |
+| GET | `/api/reservations/{id}/history` | Historial de eventos de la reserva | ✅ |
+| GET | `/api/reservations/incoming` | Reservas de los hoteles del anfitrión | ✅ |
+| PATCH | `/api/reservations/{id}/confirm` | Confirmar (admin o anfitrión del hotel) | ✅ |
+| PATCH | `/api/reservations/{id}/cancel` | Cancelar (dueño o admin) | ✅ |
+| GET | `/api/reservations` | Todas las reservas | 🔒 |
+
+### Favoritos, reseñas y contacto
+
+| Método | Endpoint | Descripción | Auth |
+| --- | --- | --- | --- |
+| GET | `/api/favorites` | Mis hoteles favoritos | ✅ |
+| PUT / DELETE | `/api/favorites/{hotSec}` | Marcar o quitar un favorito | ✅ |
+| GET | `/api/reviews/hotel/{hotSec}` | Reseñas de un hotel | ❌ |
+| PUT | `/api/reviews/hotel/{hotSec}` | Valorar un hotel (exige una estadía terminada) | ✅ |
+| GET | `/api/contact` | WhatsApp y correo de soporte | ❌ |
+
+### Administración
+
+| Método | Endpoint | Descripción | Auth |
+| --- | --- | --- | --- |
+| GET / PUT / DELETE | `/api/users/...` | Gestión de usuarios (incluye marcar anfitrión) | 🔒 |
+| CRUD | `/api/category`, `/api/feature`, `/api/city`, `/api/department`, `/api/country` | Catálogos | 🔒 (los `GET` de listas, con sesión) |
+| CRUD | `/api/profile`, `/api/PermissionProMod`, `/api/PermissionProModPer` | Perfiles y permisos | 🔒 |
+| GET | `/api/profiles/{profileId}/modules` | Menú y permisos del perfil (lo usa el front al hacer login) | ✅ |
+| POST | `/api/emails/send-simple-email` | Envío manual de correo | 🔒 |
+
+📖 La lista completa, con body, respuestas y ejemplos cURL, está en **[API.md](./API.md)**. También se puede usar
+**Swagger UI**: <http://localhost:8080/swagger-ui.html>.
+
+---
+
+## 🗄️ Diagrama de base de datos
+
+El modelo completo está en **[docs/DIAGRAMA_BD.md](./docs/DIAGRAMA_BD.md)**, como diagrama Mermaid que GitHub dibuja
+solo. El mismo modelo en formato dbdiagram.io está en [`docs/diagrama-bd.dbml`](./docs/diagrama-bd.dbml).
+
+En resumen:
+
+```text
+pais → department → city → hotel ← hotel_types
+                             │  ├── hotel_units ──< reservations >── users
+                             │  ├── hotelImages, hotel_policies      │
+                             │  ├── hotel_category / hotel_feature   └── reservation_history
+                             │  └── favorites, reviews >── users
+users → profile → permisos RBAC (modules → submodules → acciones R/C/U/D)
+```
+
+---
+
+## 🧪 Testing
+
+```bash
+# Windows
+mvnw.cmd test
+
+# macOS / Linux
+./mvnw test
+```
+
+- **Resultado actual:** 239 tests, todos en verde.
+- **Tests de integración** (la mayoría): `@SpringBootTest` + MockMvc contra la API real con H2. Cubren autenticación,
+  autorización por perfil (401/403), CRUD de catálogos, búsqueda, reservas, concurrencia (dos reservas simultáneas de
+  la misma unidad), historial, favoritos, reseñas y políticas.
+- **Tests unitarios:** con Mockito; por ejemplo, la plantilla HTML del correo de reserva (`ReservationEmailTests`).
+- El servicio de correo se reemplaza por un mock (`@MockitoBean IEmailService`), así que los tests no usan SMTP.
+- **Pruebas manuales:** plan con casos cURL en [PLAN_DE_PRUEBAS.md](./PLAN_DE_PRUEBAS.md).
+
+---
+
+## 🚀 Deploy
+
+El proyecto **no está desplegado**: se ejecuta en local siguiendo la [instalación](#-instalación-local). Para
+desplegarlo habría que definir las [variables de entorno](#variables-de-entorno) (sobre todo `JWT_SECRET`,
+`FRONTEND_URL` y `CORS_ORIGINS`) y cambiar H2 por una base persistente.
+
+---
+
+## 💡 Decisiones técnicas
+
+- **DTOs y mappers:** las entidades JPA nunca salen en las respuestas. Los mappers están escritos a mano (`mapper/`).
+- **Respuesta uniforme** `ApiResponse { success, message, code, data }`, con códigos de error de negocio en
+  `ApiResponseCode` (por ejemplo `409/1011` si la unidad ya está ocupada). Los errores se manejan en un solo lugar
+  (`GlobalExceptionHandler`).
+- **Mensajes claros al usuario:** los textos de respuesta salen de `messages*.properties` (i18n, español por defecto).
+- **Seguridad:** JWT sin estado y contraseñas con BCrypt. Hay RBAC por perfil → módulo → submódulo → acción, y los
+  endpoints de escritura están restringidos al admin en `SecurityConfiguration`.
+- **Reservas consistentes:**
+  - Se reserva la **unidad**, no el hotel.
+  - `SELECT … FOR UPDATE` evita la doble reserva simultánea.
+  - El precio por noche queda congelado y el backend calcula el total.
+  - Las reservas nunca se borran: cada cambio queda en `reservation_history`.
+- **Correo de confirmación:** se envía **después del commit** (`@TransactionalEventListener`) y de forma asíncrona
+  (`@Async`). Si la reserva falla no sale ningún correo, y si falla el correo la reserva no se pierde. Es HTML
+  responsive y trae los datos de la reserva y el contacto del anfitrión.
+- **Secretos fuera del código:** JWT y SMTP se leen de variables de entorno (ver `.env.example`).
+
+Más detalle: [docs/RBAC.md](./docs/RBAC.md) (permisos) · [docs/BITACORA.md](./docs/BITACORA.md) (registro de cambios)
+· [CLAUDE.md](./CLAUDE.md) (reglas de negocio).
+
+---
+
+## 📁 Estructura del proyecto
+
+```text
 src/main/java/com/dh/demo/
-├── authentication/   # AuthController, peticiones/respuestas de login
-├── config/           # Seguridad (JWT), CORS, archivos, datos semilla
+├── authentication/   # AuthController, login y registro
+├── common/           # ApiResponseCode
+├── config/           # Seguridad (JWT, CORS), i18n, archivos, DataInitializer
 ├── controller/       # Controladores REST
 ├── dto/              # DTOs de entrada (request/) y salida (response/)
-├── entity/           # Entidades JPA
-├── exception/        # Manejadores y excepciones de error
-├── mapper/           # Conversión entity <-> dto
+├── entity/           # Entidades JPA (+ enums/)
+├── event/            # Eventos de dominio (ReservationCreatedEvent)
+├── exception/        # Excepciones propias y GlobalExceptionHandler
+├── mapper/           # Conversión entidad ↔ DTO
 ├── openApi/          # Configuración de Swagger/OpenAPI
 ├── repository/       # Repositorios Spring Data JPA
 ├── service/          # Lógica de negocio (interfaces + impl/)
+├── specification/    # Filtros dinámicos de búsqueda
 └── validator/        # Validaciones de negocio
 docs/
-└── RBAC.md           # Arquitectura de permisos y datos semilla
+├── DIAGRAMA_BD.md    # Diagrama de base de datos
+├── RBAC.md           # Arquitectura de permisos
+├── BITACORA.md       # Registro cronológico de cambios
+└── planes/           # Planes de implementación por estado
 ```
 
-## Seguridad y permisos (RBAC)
+---
 
-El sistema usa **control de acceso basado en roles (RBAC)**: cada usuario tiene un perfil (Administrador o Usuario) y cada perfil recibe permisos sobre una jerarquía de **módulos → submódulos → acciones (R/C/U/D)**. Al hacer login, el frontend consulta `GET /api/profiles/{profileId}/modules` y renderiza solo el menú y las acciones permitidas.
+## 🎨 Diseño
 
-```
-User → Profile (rol) → PermissionProfiles (módulo) → PermissionProfilesModule (submódulo) → PermissionProfilesModulePer (acción)
-```
-
-- **[docs/RBAC.md](./docs/RBAC.md)** — arquitectura completa, entidades, flujo de autorización y detalle de los datos semilla (`DataInitializer`).
-- **[API.md](./API.md#13-rbaccontroller--apiprofiles)** — endpoints RBAC con ejemplos cURL.
-
-Al arrancar, `DataInitializer` puebla la BD en memoria con perfiles, módulos, permisos, maestras geográficas y hoteles de ejemplo (solo si la BD está vacía). Usuarios de prueba: `admin@sweetnest.com` / `Admin123` y `usuario@sweetnest.com` / `Usuario123`.
-
-## Pruebas
-
-### Backend — [PLAN_DE_PRUEBAS.md](./PLAN_DE_PRUEBAS.md)
-
-Plan de pruebas manuales de la API ejecutado con cURL: 27 casos cubriendo autenticación, autorización, CRUD, hoteles, imágenes, RBAC y correos (25 pass / 2 anomalías detectadas).
-
-### Frontend — Sprint 1
-
-Se diseñaron y ejecutaron pruebas basadas en las historias de usuario del Sprint 1. Las pruebas fueron realizadas de forma manual en el entorno de desarrollo, validando la persistencia de los datos en la base de datos en memoria y la correcta comunicación entre el frontend (React) y el backend (Spring Boot).
-
-| ID | Escenario de prueba | Resultado esperado | Estado |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | Persistencia del Header al hacer scroll. | El header permanece fijo en la parte superior. | ✅ Pass |
-| **TC-02** | Visualización en dispositivos móviles. | Diseño 100% responsivo sin errores visuales. | ✅ Pass |
-| **TC-03** | Registro de producto con nombre duplicado. | El sistema muestra alerta de error y bloquea el registro. | ✅ Pass |
-| **TC-04** | Aleatoriedad del catálogo en el Home. | Los productos cambian de orden al recargar y no se repiten. | ✅ Pass |
-
-## Diseño
-
-### Logotipo
-
-![Logo SweetNest](https://raw.githubusercontent.com/LethalCode23/SweetNestUI/main/src/assets/SweetNestLogo.ico)
-
-### Paleta de colores
+Paleta de colores del proyecto:
 
 ![Paleta de Colores](https://raw.githubusercontent.com/LethalCode23/SweetNestUI/main/src/assets/PaletadeColores.png)

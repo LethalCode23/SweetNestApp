@@ -173,7 +173,7 @@ public class DataInitializer implements ApplicationRunner {
         setupPermissionsForModule(adminProfile, profilesModule, profilesSubmodules);
 
         // ── Users ────────────────────────────────────────────────────────────
-        User adminUser = createUser("Cristian", "Alexander", "microjs@anonymous.es", "miPasswordSegura123", adminProfile);
+        User adminUser = createUser("Cristian", "Alexander", "admin@sweetnest.com", "Admin123", adminProfile);
         User guestUser = createUser("Juan", "Pérez", "usuario@sweetnest.com", "Usuario123", userProfile);
         // Anfitriones (Fase 2): userHost='S' para poder ser asignados como host de un hotel
         User hostUserA = createUser("Laura", "Gómez", "anfitrion@sweetnest.com", "Anfitrion123", userProfile);

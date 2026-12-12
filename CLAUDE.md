@@ -24,6 +24,12 @@ cmd //c "set JAVA_HOME=%USERPROFILE%\.jdks\openjdk-20 && mvnw.cmd package -Dskip
 Usar `mvnw.cmd` vía `cmd //c`, **no** `./mvnw`: el redirect de bash MSYS falla
 escribiendo en `target/` (lo mismo pasa con `sed -i`). Detalle en `docs/BITACORA.md`.
 
+## Configuración
+
+Secretos y URLs por variables de entorno (`JWT_SECRET`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `FRONTEND_URL`,
+`CORS_ORIGINS`), con valores por defecto de desarrollo en `application.properties`. Plantilla: `.env.example`.
+Nunca volver a poner credenciales reales en el código.
+
 ## Base de datos
 
 H2 en memoria `SweetNestDB`, `ddl-auto=create-drop` → **no hay migraciones**.
@@ -106,6 +112,12 @@ Orden obligatorio: tipos → hoteles → unidades → reservas (+ su historial) 
     (si no → `403/1021`). `COMPLETED` no lo asigna ningún proceso, por eso no se exige solo ese estado.
 16. Una valoración por **usuario + hotel** (`UNIQUE (revUserSec, revHotSec)`); volver a enviarla la actualiza.
     `hotels.hotRatingAvg/hotRatingCount` es copia desnormalizada que recalcula `ReviewService` en cada guardado.
+
+**Correo de reserva:**
+17. Al crear una reserva se envía un **correo de confirmación** al email del usuario: después del commit
+    (`ReservationCreatedEvent` → `ReservationEmailListener`, `AFTER_COMMIT`) y `@Async`. Un fallo de SMTP no rompe la reserva.
+    Contacto del correo = anfitrión del hotel, o `app.contact.*` si no tiene. Los tests que crean reservas mockean
+    `IEmailService` con `@MockitoBean`.
 
 ## Flujo de planes
 

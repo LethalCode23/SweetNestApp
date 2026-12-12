@@ -7,7 +7,7 @@ Plan del frontend: `../SweetNestUI/SweetNestUI/docs/planes/en-curso/resenas.md`.
 | Fase | Estado | Contenido |
 |---|---|---|
 | 1 | ✅ 2026-11-12 | `reviews`, `ReviewService` (elegibilidad + upsert + promedio), `api/reviews`, seed, tests. 70/70 |
-| 2 | ⏳ | Commit + revisión de punta a punta con el frontend |
+| 2 | ⏳ | Revisión de punta a punta con el frontend (commit ✅ `f4703ca`) |
 
 Detalle → `docs/BITACORA.md` (2026-11-12). Regla de negocio en `CLAUDE.md`.
 
